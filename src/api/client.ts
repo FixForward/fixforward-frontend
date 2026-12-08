@@ -23,3 +23,49 @@ export const identityApi = {
   login: (input:{email:string;password:string}) => apiRequest<IdentityTokenResponse>("/api/v1/identity/login",{method:"POST",body:JSON.stringify(input)}),
   profile: (token:string) => apiRequest<CustomerProfile>("/api/v1/identity/customer/me",{},token)
 };
+
+export interface ProductRecord {
+  id: string;
+  name: string;
+  description?: string | null;
+  serialNumber: string;
+  categoryId?: string | null;
+  modelId?: string | null;
+  warrantyStartDate?: string | null;
+  warrantyEndDate?: string | null;
+  warrantyProvider?: string | null;
+  warrantyStatus?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+export interface ProductHistoryReference {
+  id: string;
+  productId: string;
+  historyType: string;
+  referenceId: string;
+  sourceService: string;
+  description?: string | null;
+  recordedAt: string;
+}
+export interface ProductPassport {
+  product: ProductRecord;
+  historyReferences: ProductHistoryReference[];
+}
+export interface ProductInput {
+  name: string;
+  description?: string;
+  serialNumber: string;
+  warrantyStartDate?: string;
+  warrantyEndDate?: string;
+  warrantyProvider?: string;
+  warrantyStatus?: string;
+}
+export const productApi = {
+  list: (token: string) => apiRequest<ProductRecord[]>("/api/products", {}, token),
+  register: (input: ProductInput, token: string) => apiRequest<ProductRecord>("/api/products", {
+    method: "POST", body: JSON.stringify(input)
+  }, token),
+  passport: (productId: string, token: string) => apiRequest<ProductPassport>(
+    "/api/products/" + encodeURIComponent(productId) + "/passport", {}, token
+  )
+};
