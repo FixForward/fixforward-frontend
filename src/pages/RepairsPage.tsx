@@ -25,7 +25,7 @@ export function RepairsPage() {
     try{
       const [ownedProducts,history]=await Promise.all([productApi.list(token),repairApi.list(token)]);
       setProducts(ownedProducts);setRequests(history);
-      if(!productId&&ownedProducts.length)setProductId(ownedProducts[0].id);
+      if(ownedProducts.length)setProductId(current=>current||ownedProducts[0].id);
       try{
         const documents=await documentApi.list(token);
         setRepairDocuments(documents.filter(doc=>
@@ -38,7 +38,7 @@ export function RepairsPage() {
       }
     }catch(e){setError(e instanceof Error?e.message:"Unable to load repair requests.");}
     finally{setLoading(false);}
-  },[token,productId]);
+  },[token]);
 
   useEffect(()=>{void load();},[load]);
 
