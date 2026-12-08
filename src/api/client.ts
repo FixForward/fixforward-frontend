@@ -69,3 +69,26 @@ export const productApi = {
     "/api/products/" + encodeURIComponent(productId) + "/passport", {}, token
   )
 };
+
+export interface RepairRequestRecord {
+  id:string;
+  customerId:string;
+  productId:string;
+  status:string;
+  attachmentDocumentIds:string[];
+  faultDetails:{id:string;faultDescription:string;errorCode?:string|null;additionalInformation?:string|null};
+  createdAt:string;
+  updatedAt:string;
+}
+export interface CreateRepairRequestInput {
+  productId:string;
+  faultDetails:{faultDescription:string;errorCode?:string|null;additionalInformation?:string|null};
+  attachmentDocumentIds?:string[];
+}
+export const repairApi = {
+  list: (token:string) => apiRequest<RepairRequestRecord[]>("/api/v1/repair-requests",{},token),
+  get: (id:string,token:string) => apiRequest<RepairRequestRecord>("/api/v1/repair-requests/"+encodeURIComponent(id),{},token),
+  create: (input:CreateRepairRequestInput,token:string) => apiRequest<RepairRequestRecord>(
+    "/api/v1/repair-requests",{method:"POST",body:JSON.stringify(input)},token
+  )
+};
