@@ -25,7 +25,7 @@ describe("customer lifecycle workflow",()=>{
   it("creates and displays a deterministic lifecycle assessment using supplied evidence",async()=>{
     lifecycle.create.mockResolvedValue(assessment);
     render(<LifecyclePage/>);
-    fireEvent.change(await screen.findByLabelText("Amount"),{target:{value:"2500"}});
+    fireEvent.change(await screen.findAllByLabelText("Amount").then(elements=>elements[0]),{target:{value:"2500"}});
     fireEvent.change(screen.getByLabelText("Evidence source"),{target:{value:"Repair provider quote"}});
     fireEvent.change(screen.getByLabelText("Observed at"),{target:{value:"2026-12-08T10:00"}});
     fireEvent.click(screen.getByRole("button",{name:"Calculate lifecycle options"}));
