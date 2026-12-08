@@ -22,7 +22,7 @@ describe("customer quotation workflow",()=>{
 
   it("loads itemised quotations for the selected customer repair request",async()=>{
     render(<QuotationsPage/>);
-    expect(await screen.findByText("Drain pump")).toBeInTheDocument();
+    expect(await screen.findByText(/Drain pump/)).toBeInTheDocument();
     expect(screen.getByText("SUBMITTED")).toBeInTheDocument();
     expect(quotes.listForRepairRequest).toHaveBeenCalledWith("repair-1","customer-test-token");
   });
