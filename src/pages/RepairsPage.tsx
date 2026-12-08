@@ -1,11 +1,14 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
-import {productApi,repairApi,type ProductRecord,type RepairRequestRecord} from "../api/client";
+import {documentApi,productApi,repairApi,type DocumentRecord,type ProductRecord,type RepairRequestRecord} from "../api/client";
 import {useAuth} from "../auth/AuthContext";
 
 export function RepairsPage() {
   const {token}=useAuth();
   const [products,setProducts]=useState<ProductRecord[]>([]);
   const [requests,setRequests]=useState<RepairRequestRecord[]>([]);
+  const [repairDocuments,setRepairDocuments]=useState<DocumentRecord[]>([]);
+  const [selectedAttachmentIds,setSelectedAttachmentIds]=useState<string[]>([]);
+  const [documentLoadError,setDocumentLoadError]=useState("");
   const [productId,setProductId]=useState("");
   const [faultDescription,setFaultDescription]=useState("");
   const [errorCode,setErrorCode]=useState("");
@@ -23,6 +26,16 @@ export function RepairsPage() {
       const [ownedProducts,history]=await Promise.all([productApi.list(token),repairApi.list(token)]);
       setProducts(ownedProducts);setRequests(history);
       if(!productId&&ownedProducts.length)setProductId(ownedProducts[0].id);
+      try{
+        const documents=await documentApi.list(token);
+        setRepairDocuments(documents.filter(doc=>
+          (doc.documentType==="REPAIR_PHOTO"||doc.documentType==="REPAIR_VIDEO")
+          && doc.uploadStatus==="COMPLETED"));
+        setDocumentLoadError("");
+      }catch(e){
+        setRepairDocuments([]);
+        setDocumentLoadError(e instanceof Error?e.message:"Unable to load uploaded repair attachments.");
+      }
     }catch(e){setError(e instanceof Error?e.message:"Unable to load repair requests.");}
     finally{setLoading(false);}
   },[token,productId]);
@@ -42,7 +55,7 @@ export function RepairsPage() {
         }
       },token);
       setNotice("Repair request submitted. The service has confirmed request "+created.id+". Its assessment and matching status will update through the backend workflow.");
-      setFaultDescription("");setErrorCode("");setAdditionalInformation("");
+      setFaultDescription("");setErrorCode("");setAdditionalInformation("");setSelectedAttachmentIds([]);
       await load();
     }catch(e){setError(e instanceof Error?e.message:"Unable to submit the repair request.");}
     finally{setSaving(false);}
@@ -69,9 +82,14 @@ export function RepairsPage() {
           <label>Fault description<textarea required maxLength={2000} value={faultDescription} onChange={e=>setFaultDescription(e.target.value)} placeholder="Describe what is wrong with your product"/></label>
           <label>Error code <span className="muted">(optional)</span><input maxLength={100} value={errorCode} onChange={e=>setErrorCode(e.target.value)} placeholder="If the product displays an error code"/></label>
           <label>Additional information <span className="muted">(optional)</span><textarea value={additionalInformation} onChange={e=>setAdditionalInformation(e.target.value)} placeholder="Sounds, symptoms, when the issue started…"/></label>
+          <div className="attachment-picker"><strong>Repair photos and videos <span className="muted">(optional)</span></strong>
+            {documentLoadError&&<p className="muted">Uploaded attachments could not be loaded: {documentLoadError}</p>}
+            {repairDocuments.length===0?<p className="muted">Upload completed REPAIR_PHOTO or REPAIR_VIDEO documents in Documents first.</p>:
+              repairDocuments.map(doc=><label className="attachment-option" key={doc.id}><input type="checkbox" checked={selectedAttachmentIds.includes(doc.id)} onChange={e=>setSelectedAttachmentIds(current=>e.target.checked?[...current,doc.id]:current.filter(id=>id!==doc.id))}/><span>{doc.originalFileName}<small>{doc.documentType.replaceAll("_"," ")}</small></span></label>)}
+          </div>
           <button className="primary-button" disabled={saving||!productId}>{saving?"Submitting…":"Submit repair request"}</button>
         </form>}
-        <p className="muted">Product ownership is verified by Repair Request Service before it saves your request. File attachments are not included in this form yet; upload support will be added against the Document Service contract.</p>
+        <p className="muted">Product ownership is verified by Repair Request Service before it saves your request. Only completed, customer-owned repair photo/video documents can be attached; Repair Request Service verifies every reference before saving.</p>
       </section>
       <section className="panel">
         <p className="eyebrow">YOUR HISTORY</p><h2>Repair request history</h2>
