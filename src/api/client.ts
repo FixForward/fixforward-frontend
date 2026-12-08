@@ -4,7 +4,7 @@ export class ApiError extends Error {
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080").replace(/\/$/, "");
 export async function apiRequest<T>(path: string, options: RequestInit = {}, accessToken?: string | null): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (typeof options.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", "Bearer " + accessToken);
   let response: Response;
   try { response = await fetch(apiBaseUrl + (path.startsWith("/") ? path : "/" + path), { ...options, headers }); }
@@ -91,4 +91,57 @@ export const repairApi = {
   create: (input:CreateRepairRequestInput,token:string) => apiRequest<RepairRequestRecord>(
     "/api/v1/repair-requests",{method:"POST",body:JSON.stringify(input)},token
   )
+};
+
+export type DocumentType = "INVOICE"|"WARRANTY"|"USER_MANUAL"|"SERVICE_RECORD"|"REPAIR_PHOTO"|"REPAIR_VIDEO"|"OTHER";
+export interface DocumentRecord {
+  id:string;
+  ownerId:string;
+  productId?:string|null;
+  documentType:DocumentType;
+  originalFileName:string;
+  contentType:string;
+  fileSize:number;
+  uploadStatus:"PENDING"|"COMPLETED"|"FAILED";
+  ocrStatus:"NOT_STARTED"|"PROCESSING"|"COMPLETED"|"FAILED"|"NOT_APPLICABLE";
+  extractionStatus:"NOT_STARTED"|"PROCESSING"|"COMPLETED"|"FAILED"|"AWAITING_CONFIRMATION"|"CONFIRMED";
+  createdAt:string;
+}
+export interface StructuredExtractionField {
+  value:string|number|null;
+  confidence:number|null;
+  evidence:string|null;
+}
+export interface DocumentStructuredExtraction {
+  documentId:string;
+  documentType:DocumentType;
+  extractionStatus:string;
+  schemaVersion:string;
+  fields:Record<string,StructuredExtractionField|null>;
+}
+export interface DocumentConfirmation {
+  documentId:string;
+  documentType:DocumentType;
+  extractionStatus:string;
+  confirmedAt:string;
+  fields:Record<string,string|number|null>;
+}
+export const documentApi = {
+  list:(token:string)=>apiRequest<DocumentRecord[]>("/api/v1/documents",{},token),
+  upload:(file:File,documentType:DocumentType,token:string,productId?:string)=>{
+    const body=new FormData();
+    body.append("file",file);
+    body.append("documentType",documentType);
+    if(productId)body.append("productId",productId);
+    return apiRequest<DocumentRecord>("/api/v1/documents",{method:"POST",body},token);
+  },
+  extractInvoiceText:(id:string,token:string)=>apiRequest<{documentId:string;extractedText:string}>(
+    "/api/v1/documents/"+encodeURIComponent(id)+"/extract-text",{method:"POST"},token),
+  extractWarrantyText:(id:string,token:string)=>apiRequest<{documentId:string;warrantyText:string}>(
+    "/api/v1/documents/"+encodeURIComponent(id)+"/extract-warranty-text",{method:"POST"},token),
+  extractStructured:(id:string,token:string)=>apiRequest<DocumentStructuredExtraction>(
+    "/api/v1/documents/"+encodeURIComponent(id)+"/extract-structured",{method:"POST"},token),
+  confirm:(id:string,fields:Record<string,string|number|null>,token:string)=>apiRequest<DocumentConfirmation>(
+    "/api/v1/documents/"+encodeURIComponent(id)+"/confirm-extraction",
+    {method:"POST",body:JSON.stringify({fields})},token)
 };
