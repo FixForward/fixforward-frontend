@@ -112,7 +112,7 @@ export function LifecyclePage(){
         <div className="lifecycle-metrics"><span>Status <strong>{option.calculationStatus}</strong></span><span>Rank <strong>{option.rank??"—"}</strong></span><span>Score <strong>{option.score??"—"}</strong></span><span>Estimated net value <strong>{money(option.estimatedValue,assessment.currency)}</strong></span></div>
         <p>{option.explanation}</p>
       </article>)}</div>
-      <button className="secondary-button" disabled={explaining} onClick={()=>void requestExplanation()}>{explaining?"Requesting explanation…":"Explain these results with AI"}</button>
+      <button className="secondary-button" disabled={explaining||!assessment.currency} onClick={()=>void requestExplanation()}>{explaining?"Requesting explanation…":"Explain these results with AI"}</button>
       {explanation&&<div className="ai-explanation"><h3>AI explanation</h3><p>{explanation.summary}</p>{explanation.optionExplanations.map(item=><p key={item.type}><strong>{item.type.replaceAll("_"," ")}:</strong> {item.explanation}</p>)}{explanation.limitations.map((item,index)=><p className="muted" key={index}>{item}</p>)}<small>{explanation.disclaimer}</small></div>}
     </section>}
   </section>;
