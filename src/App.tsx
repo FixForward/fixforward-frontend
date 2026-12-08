@@ -8,6 +8,7 @@ import {FeaturePage} from "./pages/FeaturePage";
 import {ProductsPage} from "./pages/ProductsPage";
 import {RepairsPage} from "./pages/RepairsPage";
 import {DocumentsPage} from "./pages/DocumentsPage";
+import {QuotationsPage} from "./pages/QuotationsPage";
 export default function App(){return <Routes>
  <Route path="/login" element={<LoginPage/>}/><Route path="/register" element={<RegisterPage/>}/>
  <Route element={<ProtectedRoute/>}><Route element={<AppShell/>}>
@@ -15,7 +16,7 @@ export default function App(){return <Routes>
   <Route path="/products" element={<ProductsPage/>}/>
   <Route path="/documents" element={<DocumentsPage/>}/>
   <Route path="/repairs" element={<RepairsPage/>}/>
-  <Route path="/quotations" element={<FeaturePage title="Quotations" description="Compare itemised provider quotations and review their terms."/>}/>
+  <Route path="/quotations" element={<QuotationsPage/>}/>
   <Route path="/lifecycle" element={<FeaturePage title="Lifecycle decisions" description="Compare repair, replacement, resale, refurbishment and recovery options."/>}/>
   <Route path="/assistant" element={<FeaturePage title="FixForward assistant" description="Ask questions using information authorised for your account."/>}/>
  </Route></Route><Route path="*" element={<Navigate to="/" replace/>}/>
