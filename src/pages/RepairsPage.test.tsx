@@ -70,7 +70,7 @@ describe("customer repair request workflow",()=>{
     });
     render(<RepairsPage/>);
     fireEvent.change(await screen.findByLabelText("Fault description"),{target:{value:"Not draining"}});
-    fireEvent.click(await screen.findByLabelText("photo.jpg"));
+    fireEvent.click(await screen.findByLabelText(/photo\.jpg/));
     fireEvent.click(screen.getByRole("button",{name:"Submit repair request"}));
     expect(await screen.findByText(/Repair request submitted/)).toBeInTheDocument();
     expect(repairs.create).toHaveBeenCalledWith(expect.objectContaining({
