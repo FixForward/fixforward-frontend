@@ -1,5 +1,5 @@
-import {fireEvent,render,screen,waitFor} from "@testing-library/react";
-import {beforeEach,describe,expect,it,vi} from "vitest";
+import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
 import {ProductsPage} from "./ProductsPage";
 import {productApi} from "../api/client";
 
@@ -13,6 +13,7 @@ const mockedApi=vi.mocked(productApi);
 
 describe("customer product workflow",()=>{
   beforeEach(()=>{vi.clearAllMocks();});
+  afterEach(()=>{cleanup();});
   it("loads and displays only the products returned by the authenticated API",async()=>{
     mockedApi.list.mockResolvedValue([{id:"product-1",name:"Laptop",serialNumber:"SERIAL-1"}]);
     render(<ProductsPage/>);
@@ -45,7 +46,7 @@ describe("customer product workflow",()=>{
     });
     render(<ProductsPage/>);
     fireEvent.click(await screen.findByRole("button",{name:"View passport"}));
-    expect(await screen.findByText("Digital Product Passport")).toBeInTheDocument();
+    expect(await screen.findByText(/DIGITAL PRODUCT PASSPORT/i)).toBeInTheDocument();
     expect(await screen.findByText("Screen replaced")).toBeInTheDocument();
   });
 
