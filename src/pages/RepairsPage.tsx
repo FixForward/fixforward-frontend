@@ -1,0 +1,91 @@
+import {useCallback,useEffect,useState,type FormEvent} from "react";
+import {productApi,repairApi,type ProductRecord,type RepairRequestRecord} from "../api/client";
+import {useAuth} from "../auth/AuthContext";
+
+export function RepairsPage() {
+  const {token}=useAuth();
+  const [products,setProducts]=useState<ProductRecord[]>([]);
+  const [requests,setRequests]=useState<RepairRequestRecord[]>([]);
+  const [productId,setProductId]=useState("");
+  const [faultDescription,setFaultDescription]=useState("");
+  const [errorCode,setErrorCode]=useState("");
+  const [additionalInformation,setAdditionalInformation]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [selected,setSelected]=useState<RepairRequestRecord|null>(null);
+
+  const load=useCallback(async()=>{
+    if(!token)return;
+    setLoading(true);setError("");
+    try{
+      const [ownedProducts,history]=await Promise.all([productApi.list(token),repairApi.list(token)]);
+      setProducts(ownedProducts);setRequests(history);
+      if(!productId&&ownedProducts.length)setProductId(ownedProducts[0].id);
+    }catch(e){setError(e instanceof Error?e.message:"Unable to load repair requests.");}
+    finally{setLoading(false);}
+  },[token,productId]);
+
+  useEffect(()=>{void load();},[load]);
+
+  async function submit(event:FormEvent){
+    event.preventDefault();if(!token)return;
+    setSaving(true);setError("");setNotice("");setSelected(null);
+    try{
+      const created=await repairApi.create({
+        productId,
+        faultDetails:{
+          faultDescription:faultDescription.trim(),
+          errorCode:errorCode.trim()||null,
+          additionalInformation:additionalInformation.trim()||null
+        }
+      },token);
+      setNotice("Repair request submitted. The service has confirmed request "+created.id+". Its assessment and matching status will update through the backend workflow.");
+      setFaultDescription("");setErrorCode("");setAdditionalInformation("");
+      await load();
+    }catch(e){setError(e instanceof Error?e.message:"Unable to submit the repair request.");}
+    finally{setSaving(false);}
+  }
+
+  async function openRequest(id:string){
+    if(!token)return;
+    setError("");setSelected(null);
+    try{setSelected(await repairApi.get(id,token));}
+    catch(e){setError(e instanceof Error?e.message:"Unable to load this repair request.");}
+  }
+
+  return <section className="feature-page">
+    <p className="eyebrow">REPAIR WORKSPACE</p>
+    <div className="feature-heading"><div><h1>Repair requests</h1><p>Submit a product fault and follow its AI assessment and repair workflow.</p></div><button className="secondary-button" onClick={()=>void load()} disabled={loading}>Refresh</button></div>
+    {error&&<div className="alert" role="alert">{error}</div>}
+    {notice&&<div className="success-alert" role="status">{notice}</div>}
+    <div className="product-workspace">
+      <section className="panel">
+        <p className="eyebrow">NEW REQUEST</p><h2>Describe the problem</h2>
+        {products.length===0&&!loading?<div className="empty-state compact"><h3>Register a product first</h3><p>A repair request must reference a product owned by your customer account.</p></div>:
+        <form className="product-form" onSubmit={submit}>
+          <label>Product<select required value={productId} onChange={e=>setProductId(e.target.value)}><option value="">Choose a product</option>{products.map(p=><option value={p.id} key={p.id}>{p.name} · {p.serialNumber}</option>)}</select></label>
+          <label>Fault description<textarea required maxLength={2000} value={faultDescription} onChange={e=>setFaultDescription(e.target.value)} placeholder="Describe what is wrong with your product"/></label>
+          <label>Error code <span className="muted">(optional)</span><input maxLength={100} value={errorCode} onChange={e=>setErrorCode(e.target.value)} placeholder="If the product displays an error code"/></label>
+          <label>Additional information <span className="muted">(optional)</span><textarea value={additionalInformation} onChange={e=>setAdditionalInformation(e.target.value)} placeholder="Sounds, symptoms, when the issue started…"/></label>
+          <button className="primary-button" disabled={saving||!productId}>{saving?"Submitting…":"Submit repair request"}</button>
+        </form>}
+        <p className="muted">Product ownership is verified by Repair Request Service before it saves your request. File attachments are not included in this form yet; upload support will be added against the Document Service contract.</p>
+      </section>
+      <section className="panel">
+        <p className="eyebrow">YOUR HISTORY</p><h2>Repair request history</h2>
+        {loading?<p className="muted">Loading requests…</p>:requests.length===0?<div className="empty-state compact"><h3>No repair requests yet</h3><p>Submitted requests will appear here after the service confirms them.</p></div>:
+        <div className="history-list">{requests.map(request=><article key={request.id}>
+          <strong>{request.status}</strong><span>{request.faultDetails.faultDescription}</span><small>{new Date(request.createdAt).toLocaleString()}</small>
+          <button className="text-button" onClick={()=>void openRequest(request.id)}>View details</button>
+        </article>)}</div>}
+      </section>
+    </div>
+    {selected&&<section className="panel passport-panel"><p className="eyebrow">REPAIR REQUEST DETAILS</p><h2>{selected.faultDetails.faultDescription}</h2>
+      <div className="passport-grid"><div><span>Status</span><strong>{selected.status}</strong></div><div><span>Product ID</span><strong>{selected.productId}</strong></div><div><span>Error code</span><strong>{selected.faultDetails.errorCode||"Not provided"}</strong></div><div><span>Attachments</span><strong>{selected.attachmentDocumentIds.length}</strong></div></div>
+      <p>{selected.faultDetails.additionalInformation||"No additional information provided."}</p>
+      <p className="muted">Request {selected.id}. Matching is controlled by the backend and cannot begin until the mandatory AI assessment succeeds.</p>
+    </section>}
+  </section>;
+}
