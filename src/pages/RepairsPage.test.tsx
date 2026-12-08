@@ -1,5 +1,5 @@
-import {fireEvent,render,screen} from "@testing-library/react";
-import {beforeEach,describe,expect,it,vi} from "vitest";
+import {cleanup,fireEvent,render,screen} from "@testing-library/react";
+import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
 import {RepairsPage} from "./RepairsPage";
 import {productApi,repairApi} from "../api/client";
 
@@ -17,6 +17,7 @@ const repairs=vi.mocked(repairApi);
 
 describe("customer repair request workflow",()=>{
   beforeEach(()=>{vi.clearAllMocks();});
+  afterEach(()=>{cleanup();});
   it("loads only the authenticated customer's products and repair history",async()=>{
     products.list.mockResolvedValue([{id:"product-1",name:"Washer",serialNumber:"W-1"}]);
     repairs.list.mockResolvedValue([]);
