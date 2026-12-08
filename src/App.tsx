@@ -7,12 +7,13 @@ import {RegisterPage} from "./pages/RegisterPage";
 import {FeaturePage} from "./pages/FeaturePage";
 import {ProductsPage} from "./pages/ProductsPage";
 import {RepairsPage} from "./pages/RepairsPage";
+import {DocumentsPage} from "./pages/DocumentsPage";
 export default function App(){return <Routes>
  <Route path="/login" element={<LoginPage/>}/><Route path="/register" element={<RegisterPage/>}/>
  <Route element={<ProtectedRoute/>}><Route element={<AppShell/>}>
   <Route path="/" element={<DashboardPage/>}/>
   <Route path="/products" element={<ProductsPage/>}/>
-  <Route path="/documents" element={<FeaturePage title="Documents" description="Upload invoices and warranty documents, then review extracted details."/>}/>
+  <Route path="/documents" element={<DocumentsPage/>}/>
   <Route path="/repairs" element={<RepairsPage/>}/>
   <Route path="/quotations" element={<FeaturePage title="Quotations" description="Compare itemised provider quotations and review their terms."/>}/>
   <Route path="/lifecycle" element={<FeaturePage title="Lifecycle decisions" description="Compare repair, replacement, resale, refurbishment and recovery options."/>}/>
