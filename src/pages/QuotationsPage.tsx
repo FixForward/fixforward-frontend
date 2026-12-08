@@ -28,10 +28,10 @@ export function QuotationsPage(){
     try{
       const result=await repairApi.list(token);
       setRepairs(result);
-      if(!repairId&&result.length)setRepairId(result[0].id);
+      if(result.length)setRepairId(current=>current||result[0].id);
     }catch(e){setError(e instanceof Error?e.message:"Unable to load your repair requests.");}
     finally{setLoading(false);}
-  },[token,repairId]);
+  },[token]);
 
   const loadQuotations=useCallback(async()=>{
     if(!token||!repairId){setQuotations([]);return;}
