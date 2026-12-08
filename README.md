@@ -31,7 +31,7 @@ npm run dev
 
 The development server runs on http://localhost:5173.
 
-Set VITE_API_BASE_URL to the API Gateway base URL. The current default is http://localhost:8080; the Gateway must expose the documented service paths before customer workflows can be considered integrated.
+Set VITE_API_BASE_URL to the API Gateway base URL. The current default is http://localhost:8086. The Gateway exposes the documented service paths; each downstream service must be running and the Gateway service URLs configured before customer workflows can be considered integrated.
 
 ## Quality checks
 
