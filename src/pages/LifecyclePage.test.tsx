@@ -26,8 +26,8 @@ describe("customer lifecycle workflow",()=>{
     lifecycle.create.mockResolvedValue(assessment);
     render(<LifecyclePage/>);
     fireEvent.change(await screen.findAllByLabelText("Amount").then(elements=>elements[0]),{target:{value:"2500"}});
-    fireEvent.change(screen.getByLabelText("Evidence source"),{target:{value:"Repair provider quote"}});
-    fireEvent.change(screen.getByLabelText("Observed at"),{target:{value:"2026-12-08T10:00"}});
+    fireEvent.change((await screen.findAllByLabelText("Evidence source"))[0],{target:{value:"Repair provider quote"}});
+    fireEvent.change((await screen.findAllByLabelText("Observed at"))[0],{target:{value:"2026-12-08T10:00"}});
     fireEvent.click(screen.getByRole("button",{name:"Calculate lifecycle options"}));
     expect(await screen.findByText("Sourced repair evidence supports this outcome.")).toBeInTheDocument();
     expect(lifecycle.create).toHaveBeenCalledWith(expect.objectContaining({
