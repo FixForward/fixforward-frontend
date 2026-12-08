@@ -60,7 +60,7 @@ describe("customer repair request workflow",()=>{
     products.list.mockResolvedValue([{id:"product-1",name:"Washer",serialNumber:"W-1"}]);
     documents.list.mockResolvedValue([
       {id:"photo-1",ownerId:"customer-1",documentType:"REPAIR_PHOTO",originalFileName:"photo.jpg",contentType:"image/jpeg",fileSize:20,uploadStatus:"COMPLETED",ocrStatus:"NOT_APPLICABLE",extractionStatus:"NOT_STARTED",createdAt:"2026-12-08T10:00:00"},
-      {id:"pending-video",ownerId:"customer-1",documentType:"REPAIR_VIDEO",originalFileName:"pending.mp4",contentType:"video/mp4",fileSize:20,uploadStatus:"PENDING",ocrStatus:"NOT_APPLICABLE",extractionStatus:"NOT_APPLICABLE",createdAt:"2026-12-08T10:00:00"}
+      {id:"pending-video",ownerId:"customer-1",documentType:"REPAIR_VIDEO",originalFileName:"pending.mp4",contentType:"video/mp4",fileSize:20,uploadStatus:"PENDING",ocrStatus:"NOT_APPLICABLE",extractionStatus:"NOT_STARTED",createdAt:"2026-12-08T10:00:00"}
     ]);
     repairs.list.mockResolvedValue([]);
     repairs.create.mockResolvedValue({
