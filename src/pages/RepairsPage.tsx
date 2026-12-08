@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
-import {documentApi,productApi,repairApi,type DocumentRecord,type ProductRecord,type RepairRequestRecord} from "../api/client";
+import {documentApi,productApi,repairApi,type CreateRepairRequestInput,type DocumentRecord,type ProductRecord,type RepairRequestRecord} from "../api/client";
 import {useAuth} from "../auth/AuthContext";
 
 export function RepairsPage() {
@@ -46,14 +46,16 @@ export function RepairsPage() {
     event.preventDefault();if(!token)return;
     setSaving(true);setError("");setNotice("");setSelected(null);
     try{
-      const created=await repairApi.create({
+      const payload:CreateRepairRequestInput={
         productId,
         faultDetails:{
           faultDescription:faultDescription.trim(),
           errorCode:errorCode.trim()||null,
           additionalInformation:additionalInformation.trim()||null
         }
-      },token);
+      };
+      if(selectedAttachmentIds.length)payload.attachmentDocumentIds=selectedAttachmentIds;
+      const created=await repairApi.create(payload,token);
       setNotice("Repair request submitted. The service has confirmed request "+created.id+". Its assessment and matching status will update through the backend workflow.");
       setFaultDescription("");setErrorCode("");setAdditionalInformation("");setSelectedAttachmentIds([]);
       await load();
