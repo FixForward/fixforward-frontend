@@ -44,7 +44,7 @@ describe("customer document workflow",()=>{
     render(<DocumentsPage/>);
     const file=new File(["Invoice: FF-100"],"new-invoice.txt",{type:"text/plain"});
     fireEvent.change(await screen.findByLabelText("File"),{target:{files:[file]}});
-    fireEvent.click(screen.getByRole("button",{name:"Upload document"}));
+    fireEvent.submit(screen.getByRole("button",{name:"Upload document"}).closest("form")!);
     expect(await screen.findByText(/Document uploaded/)).toBeInTheDocument();
     expect(await screen.findByText("new-invoice.txt")).toBeInTheDocument();
     expect(docs.upload).toHaveBeenCalledWith(file,"INVOICE","customer-test-token",undefined);
@@ -81,7 +81,7 @@ describe("customer document workflow",()=>{
     render(<DocumentsPage/>);
     const file=new File(["invalid"],"fake.pdf",{type:"application/pdf"});
     fireEvent.change(await screen.findByLabelText("File"),{target:{files:[file]}});
-    fireEvent.click(screen.getByRole("button",{name:"Upload document"}));
+    fireEvent.submit(screen.getByRole("button",{name:"Upload document"}).closest("form")!);
     expect(await screen.findByRole("alert")).toHaveTextContent("File signature does not match content type");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
