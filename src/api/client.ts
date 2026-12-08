@@ -145,3 +145,34 @@ export const documentApi = {
     "/api/v1/documents/"+encodeURIComponent(id)+"/confirm-extraction",
     {method:"POST",body:JSON.stringify({fields})},token)
 };
+
+export interface QuotationItemRecord {
+  id:string;
+  kind:string;
+  description:string;
+  quantity:number;
+  unitPrice:number;
+  lineTotal:number;
+}
+export interface QuotationRecord {
+  id:string;
+  repairRequestId:string;
+  providerId:string;
+  customerId:string;
+  status:"DRAFT"|"SUBMITTED"|"ACCEPTED"|"REJECTED"|"CANCELLED"|string;
+  currency:string;
+  subtotal:number;
+  tax:number;
+  total:number;
+  aiAnalysis?:string|null;
+  createdAt:string;
+  items:QuotationItemRecord[];
+}
+export const quotationApi = {
+  listForRepairRequest:(repairRequestId:string,token:string)=>apiRequest<QuotationRecord[]>(
+    "/api/v1/quotations?repairRequestId="+encodeURIComponent(repairRequestId),{},token),
+  analyze:(quotationId:string,token:string)=>apiRequest<QuotationRecord>(
+    "/api/v1/quotations/"+encodeURIComponent(quotationId)+"/analysis",{method:"POST"},token),
+  accept:(quotationId:string,token:string)=>apiRequest<QuotationRecord>(
+    "/api/v1/quotations/"+encodeURIComponent(quotationId)+"/accept",{method:"POST"},token)
+};
