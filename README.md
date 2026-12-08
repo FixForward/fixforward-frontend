@@ -1,2 +1,62 @@
-# fixforward-frontend
-Customer, provider and admin frontend application for the FixForward platform, built using React, TypeScript, Vite and Tailwind CSS.
+# FixForward Customer Portal
+
+Customer-facing React application for FixForward, built using React, TypeScript, Vite and Tailwind CSS.
+
+## Current implementation
+
+- Customer registration and login using Identity Service.
+- Customer-only authenticated route guard.
+- In-memory access-token handling; tokens are not persisted in browser storage.
+- Customer dashboard and navigation for products, documents, repair requests, quotations, lifecycle decisions and AI assistant.
+- Typed API client with consistent network and HTTP error handling.
+- Responsive customer-facing layout and form validation.
+- Vitest component tests, Playwright browser smoke tests, ESLint, TypeScript build and GitHub Actions CI.
+- Multi-stage local Docker build using Nginx SPA routing.
+
+Feature sections are being integrated against service and API Gateway contracts. A section must not display fabricated data or claim an operation succeeded without a backend response.
+
+## Prerequisites
+
+- Node.js 22 or a compatible current LTS release.
+- npm.
+- Docker for local container build and test.
+
+## Local setup
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+The development server runs on http://localhost:5173.
+
+Set VITE_API_BASE_URL to the API Gateway base URL. The current default is http://localhost:8080; the Gateway must expose the documented service paths before customer workflows can be considered integrated.
+
+## Quality checks
+
+```bash
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+## Local Docker image
+
+```bash
+docker build -t fixforward-customer-portal:local .
+docker run --rm -p 8089:80 fixforward-customer-portal:local
+```
+
+Open http://localhost:8089. Configure VITE_API_BASE_URL at image build time using the Docker build argument.
+
+This is a local development/test image only. Production deployment and hosting are out of scope.
+
+## Security notes
+
+- The browser does not store access tokens in localStorage or sessionStorage.
+- Reloading the application clears the in-memory session; sign in again.
+- Customer role is checked after login and backend services remain authoritative for every resource authorization decision.
+- Never commit real credentials, customer information or production tokens.
