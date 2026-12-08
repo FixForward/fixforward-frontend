@@ -176,3 +176,54 @@ export const quotationApi = {
   accept:(quotationId:string,token:string)=>apiRequest<QuotationRecord>(
     "/api/v1/quotations/"+encodeURIComponent(quotationId)+"/accept",{method:"POST"},token)
 };
+
+export interface LifecycleOptionRecord {
+  id:string;
+  type:string;
+  feasible:boolean;
+  calculationStatus:string;
+  rank:number|null;
+  score:number|null;
+  estimatedValue:number|null;
+  explanation:string;
+}
+export interface LifecycleAssessmentRecord {
+  id:string;
+  productId:string;
+  conditionScore:number;
+  ageYears:number;
+  createdAt:string;
+  currency:string|null;
+  options:LifecycleOptionRecord[];
+}
+export interface LifecycleMoneyEvidenceInput {
+  amount:number;
+  currency:string;
+  source:string;
+  sourceReference?:string;
+  observedAt:string;
+}
+export interface CreateLifecycleAssessmentInput {
+  productId:string;
+  repairRequestId?:string;
+  conditionScore:number;
+  ageYears:number;
+  inputs?:{
+    repairEstimate?:LifecycleMoneyEvidenceInput;
+    replacementPrice?:LifecycleMoneyEvidenceInput;
+  };
+}
+export interface LifecycleExplanationRecord {
+  summary:string;
+  optionExplanations:{type:string;explanation:string}[];
+  limitations:string[];
+  disclaimer:string;
+}
+export const lifecycleApi = {
+  create:(input:CreateLifecycleAssessmentInput,token:string)=>apiRequest<LifecycleAssessmentRecord>(
+    "/api/v1/lifecycle-assessments",{method:"POST",body:JSON.stringify(input)},token),
+  get:(id:string,token:string)=>apiRequest<LifecycleAssessmentRecord>(
+    "/api/v1/lifecycle-assessments/"+encodeURIComponent(id),{},token),
+  explain:(id:string,token:string)=>apiRequest<LifecycleExplanationRecord>(
+    "/api/v1/lifecycle-assessments/"+encodeURIComponent(id)+"/explanation",{},token)
+};
