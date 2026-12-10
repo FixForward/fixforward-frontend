@@ -1,0 +1,229 @@
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) { super(message); this.name = "ApiError"; }
+}
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8086").replace(/\/$/, "");
+export async function apiRequest<T>(path: string, options: RequestInit = {}, accessToken?: string | null): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (typeof options.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (accessToken) headers.set("Authorization", "Bearer " + accessToken);
+  let response: Response;
+  try { response = await fetch(apiBaseUrl + (path.startsWith("/") ? path : "/" + path), { ...options, headers }); }
+  catch { throw new ApiError(0, "Unable to reach FixForward. Check your connection and try again."); }
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null) as {message?:string;detail?:string}|null;
+    throw new ApiError(response.status, payload?.message ?? payload?.detail ?? ("Request failed (" + response.status + ")."));
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+export interface IdentityTokenResponse { accessToken:string; tokenType:string; expiresIn:number; email:string; role:string; }
+export interface CustomerProfile { email:string; role:string; }
+export const identityApi = {
+  register: (input:{fullName:string;email:string;password:string;phoneNumber?:string}) => apiRequest<{message:string;email:string;role:string}>("/api/v1/identity/register",{method:"POST",body:JSON.stringify(input)}),
+  login: (input:{email:string;password:string}) => apiRequest<IdentityTokenResponse>("/api/v1/identity/login",{method:"POST",body:JSON.stringify(input)}),
+  profile: (token:string) => apiRequest<CustomerProfile>("/api/v1/identity/customer/me",{},token)
+};
+
+export interface ProductRecord {
+  id: string;
+  name: string;
+  description?: string | null;
+  serialNumber: string;
+  categoryId?: string | null;
+  modelId?: string | null;
+  warrantyStartDate?: string | null;
+  warrantyEndDate?: string | null;
+  warrantyProvider?: string | null;
+  warrantyStatus?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+export interface ProductHistoryReference {
+  id: string;
+  productId: string;
+  historyType: string;
+  referenceId: string;
+  sourceService: string;
+  description?: string | null;
+  recordedAt: string;
+}
+export interface ProductPassport {
+  product: ProductRecord;
+  historyReferences: ProductHistoryReference[];
+}
+export interface ProductInput {
+  name: string;
+  description?: string;
+  serialNumber: string;
+  warrantyStartDate?: string;
+  warrantyEndDate?: string;
+  warrantyProvider?: string;
+  warrantyStatus?: string;
+}
+export const productApi = {
+  list: (token: string) => apiRequest<ProductRecord[]>("/api/products", {}, token),
+  register: (input: ProductInput, token: string) => apiRequest<ProductRecord>("/api/products", {
+    method: "POST", body: JSON.stringify(input)
+  }, token),
+  passport: (productId: string, token: string) => apiRequest<ProductPassport>(
+    "/api/products/" + encodeURIComponent(productId) + "/passport", {}, token
+  )
+};
+
+export interface RepairRequestRecord {
+  id:string;
+  customerId:string;
+  productId:string;
+  status:string;
+  attachmentDocumentIds:string[];
+  faultDetails:{id:string;faultDescription:string;errorCode?:string|null;additionalInformation?:string|null};
+  createdAt:string;
+  updatedAt:string;
+}
+export interface CreateRepairRequestInput {
+  productId:string;
+  faultDetails:{faultDescription:string;errorCode?:string|null;additionalInformation?:string|null};
+  attachmentDocumentIds?:string[];
+}
+export const repairApi = {
+  list: (token:string) => apiRequest<RepairRequestRecord[]>("/api/v1/repair-requests",{},token),
+  get: (id:string,token:string) => apiRequest<RepairRequestRecord>("/api/v1/repair-requests/"+encodeURIComponent(id),{},token),
+  create: (input:CreateRepairRequestInput,token:string) => apiRequest<RepairRequestRecord>(
+    "/api/v1/repair-requests",{method:"POST",body:JSON.stringify(input)},token
+  )
+};
+
+export type DocumentType = "INVOICE"|"WARRANTY"|"USER_MANUAL"|"SERVICE_RECORD"|"REPAIR_PHOTO"|"REPAIR_VIDEO"|"OTHER";
+export interface DocumentRecord {
+  id:string;
+  ownerId:string;
+  productId?:string|null;
+  documentType:DocumentType;
+  originalFileName:string;
+  contentType:string;
+  fileSize:number;
+  uploadStatus:"PENDING"|"COMPLETED"|"FAILED";
+  ocrStatus:"NOT_STARTED"|"PROCESSING"|"COMPLETED"|"FAILED"|"NOT_APPLICABLE";
+  extractionStatus:"NOT_STARTED"|"PROCESSING"|"COMPLETED"|"FAILED"|"AWAITING_CONFIRMATION"|"CONFIRMED";
+  createdAt:string;
+}
+export interface StructuredExtractionField {
+  value:string|number|null;
+  confidence:number|null;
+  evidence:string|null;
+}
+export interface DocumentStructuredExtraction {
+  documentId:string;
+  documentType:DocumentType;
+  extractionStatus:string;
+  schemaVersion:string;
+  fields:Record<string,StructuredExtractionField|null>;
+}
+export interface DocumentConfirmation {
+  documentId:string;
+  documentType:DocumentType;
+  extractionStatus:string;
+  confirmedAt:string;
+  fields:Record<string,string|number|null>;
+}
+export const documentApi = {
+  list:(token:string)=>apiRequest<DocumentRecord[]>("/api/v1/documents",{},token),
+  upload:(file:File,documentType:DocumentType,token:string,productId?:string)=>{
+    const body=new FormData();
+    body.append("file",file);
+    body.append("documentType",documentType);
+    if(productId)body.append("productId",productId);
+    return apiRequest<DocumentRecord>("/api/v1/documents",{method:"POST",body},token);
+  },
+  extractInvoiceText:(id:string,token:string)=>apiRequest<{documentId:string;extractedText:string}>(
+    "/api/v1/documents/"+encodeURIComponent(id)+"/extract-text",{method:"POST"},token),
+  extractWarrantyText:(id:string,token:string)=>apiRequest<{documentId:string;warrantyText:string}>(
+    "/api/v1/documents/"+encodeURIComponent(id)+"/extract-warranty-text",{method:"POST"},token),
+  extractStructured:(id:string,token:string)=>apiRequest<DocumentStructuredExtraction>(
+    "/api/v1/documents/"+encodeURIComponent(id)+"/extract-structured",{method:"POST"},token),
+  confirm:(id:string,fields:Record<string,string|number|null>,token:string)=>apiRequest<DocumentConfirmation>(
+    "/api/v1/documents/"+encodeURIComponent(id)+"/confirm-extraction",
+    {method:"POST",body:JSON.stringify({fields})},token)
+};
+
+export interface QuotationItemRecord {
+  id:string;
+  kind:string;
+  description:string;
+  quantity:number;
+  unitPrice:number;
+  lineTotal:number;
+}
+export interface QuotationRecord {
+  id:string;
+  repairRequestId:string;
+  providerId:string;
+  customerId:string;
+  status:"DRAFT"|"SUBMITTED"|"ACCEPTED"|"REJECTED"|"CANCELLED"|string;
+  currency:string;
+  subtotal:number;
+  tax:number;
+  total:number;
+  aiAnalysis?:string|null;
+  createdAt:string;
+  items:QuotationItemRecord[];
+}
+export const quotationApi = {
+  listForRepairRequest:(repairRequestId:string,token:string)=>apiRequest<QuotationRecord[]>(
+    "/api/v1/quotations?repairRequestId="+encodeURIComponent(repairRequestId),{},token),
+  analyze:(quotationId:string,token:string)=>apiRequest<QuotationRecord>(
+    "/api/v1/quotations/"+encodeURIComponent(quotationId)+"/analysis",{method:"POST"},token),
+  accept:(quotationId:string,token:string)=>apiRequest<QuotationRecord>(
+    "/api/v1/quotations/"+encodeURIComponent(quotationId)+"/accept",{method:"POST"},token)
+};
+
+export interface LifecycleOptionRecord {
+  id:string;
+  type:string;
+  feasible:boolean;
+  calculationStatus:string;
+  rank:number|null;
+  score:number|null;
+  estimatedValue:number|null;
+  explanation:string;
+}
+export interface LifecycleAssessmentRecord {
+  id:string;
+  productId:string;
+  conditionScore:number;
+  ageYears:number;
+  createdAt:string;
+  currency:string|null;
+  options:LifecycleOptionRecord[];
+}
+export interface LifecycleMoneyEvidenceInput {
+  amount:number;
+  currency:string;
+  source:string;
+  sourceReference?:string;
+  observedAt:string;
+}
+export interface CreateLifecycleAssessmentInput {
+  productId:string;
+  repairRequestId?:string;
+  conditionScore:number;
+  ageYears:number;
+  inputs?:{
+    repairEstimate?:LifecycleMoneyEvidenceInput;
+    replacementPrice?:LifecycleMoneyEvidenceInput;
+  };
+}
+export interface LifecycleExplanationRecord {
+  summary:string;
+  optionExplanations:{type:string;explanation:string}[];
+  limitations:string[];
+  disclaimer:string;
+}
+export const lifecycleApi = {
+  create:(input:CreateLifecycleAssessmentInput,token:string)=>apiRequest<LifecycleAssessmentRecord>(
+    "/api/v1/lifecycle-assessments",{method:"POST",body:JSON.stringify(input)},token),
+  get:(id:string,token:string)=>apiRequest<LifecycleAssessmentRecord>(
+    "/api/v1/lifecycle-assessments/"+encodeURIComponent(id),{},token),
+  explain:(id:string,token:string)=>apiRequest<LifecycleExplanationRecord>(
+    "/api/v1/lifecycle-assessments/"+encodeURIComponent(id)+"/explanation",{},token)
+};

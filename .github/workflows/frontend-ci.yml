@@ -1,0 +1,30 @@
+name: Customer Frontend CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feature/**", "bugfix/**", "test/**"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Typecheck and production build
+        run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke tests
+        run: npm run test:e2e
+      - name: Docker image build
+        run: docker build --pull -t fixforward-customer-portal:ci .
