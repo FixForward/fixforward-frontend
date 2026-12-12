@@ -16,7 +16,7 @@ test("admin role opens provider verification and can record a decision",async({p
  await page.route("http://localhost:8086/api/providers",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify([provider])}));
  await page.route("http://localhost:8086/api/providers/provider-1/verification",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({providerId:"provider-1",verificationStatus:"VERIFIED"})}));
  await loginAs(page,"ROLE_ADMIN");
- await expect(page).toHaveURL(/\/admin$/);await page.getByRole("link",{name:"Provider verification"}).click();await expect(page.getByText("Repair Hub")).toBeVisible();await page.getByRole("button",{name:"Verify"}).click();await expect(page.getByRole("status")).toContainText("Provider verification updated.");
+ await expect(page).toHaveURL(/\/admin$/);await page.getByRole("link",{name:"Provider verification",exact:true}).click();await expect(page.getByText("Repair Hub")).toBeVisible();await page.getByRole("button",{name:"Verify"}).click();await expect(page.getByRole("status")).toContainText("Provider verification updated.");
 });
 test("provider inbox explains missing provider-scoped backend contract",async({page})=>{
  await page.route("http://localhost:8086/api/providers/me",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({providerId:"provider-1"})}));
