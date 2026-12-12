@@ -1,12 +1,24 @@
 import {afterEach,describe,expect,it,vi} from "vitest";
 import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
 import {MemoryRouter} from "react-router-dom";
-import {AdminProvidersPage,ComplaintsPage,ProviderQuotationsPage,ProviderRequestsPage} from "./ProviderPages";
+import {AdminProvidersPage,ComplaintsPage,ProviderJobsPage,ProviderQuotationsPage,ProviderRequestsPage} from "./ProviderPages";
 vi.mock("../auth/AuthContext",()=>({useAuth:()=>({token:"test-token",profile:{email:"provider@example.com",role:"PROVIDER"},role:"PROVIDER"})}));
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 const provider={id:"provider-1",businessName:"Repair Hub",ownerName:"Provider Owner",email:"provider@example.com",phone:"+919876543210",description:"",addressLine:"1 Main Road",city:"Hyderabad",state:"Telangana",postalCode:"500001",verificationStatus:"PENDING",active:true};
 describe("R9 provider and admin workflows",()=>{
- it("does not fabricate an incoming repair-request inbox without a provider API",()=>{render(<ProviderRequestsPage/>);expect(screen.getByText(/Awaiting an authoritative provider inbox API/i)).toBeInTheDocument();expect(screen.getByText(/do not expose a provider-scoped incoming-request list/i)).toBeInTheDocument();});
+ it("loads only provider-matched repair request candidates from Matching Service",async()=>{
+  vi.spyOn(globalThis,"fetch").mockResolvedValue(new Response(JSON.stringify([{repairRequestId:"request-1",assessmentId:"assessment-1",outcome:"MATCHED",rankingVersion:1,evaluatedAt:"2026-12-12T10:00:00Z",candidate:{providerId:"provider-1",providerName:"Repair Hub",technicianId:"tech-1",minimumSkillExpertise:3,totalYearsExperience:8,exactPostalCodeMatch:true,averageRating:4.8,reviewCount:12}}]),{status:200,headers:{"Content-Type":"application/json"}}));
+  render(<ProviderRequestsPage/>);
+  await screen.findByText("Repair request request-1");
+  expect(screen.getByText(/Technician candidate: tech-1/i)).toBeInTheDocument();
+  expect(screen.getByText(/Exact postal-code match/i)).toBeInTheDocument();
+ });
+ it("loads provider-owned booking and repair job summaries",async()=>{
+  vi.spyOn(globalThis,"fetch").mockResolvedValue(new Response(JSON.stringify([{bookingId:"booking-1",repairRequestId:"request-1",quotationId:"quote-1",customerId:"customer-1",technicianId:"tech-1",appointmentDate:"2026-12-20",timeSlot:"10:00-12:00",bookingStatus:"BOOKING_CONFIRMED",createdAt:"2026-12-12T10:00:00Z",updatedAt:"2026-12-12T10:00:00Z",repairJob:{repairJobId:"job-1",status:"INSPECTION_IN_PROGRESS",createdAt:"2026-12-12T10:00:00Z",updatedAt:"2026-12-12T10:00:00Z"}}]),{status:200,headers:{"Content-Type":"application/json"}}));
+  render(<ProviderJobsPage/>);
+  await screen.findByText("Booking booking-1");
+  expect(screen.getByText(/INSPECTION_IN_PROGRESS · job-1/i)).toBeInTheDocument();
+ });
  it("clearly marks complaints and disputes as blocked by a missing backend contract",()=>{render(<MemoryRouter><ComplaintsPage/></MemoryRouter>);expect(screen.getByText(/Backend contract required/i)).toBeInTheDocument();});
  it("submits itemised provider quotations without trusting client-supplied identities",async()=>{
   const fetchMock=vi.spyOn(globalThis,"fetch").mockResolvedValue(new Response(JSON.stringify({id:"quote-1",status:"SUBMITTED"}),{status:201,headers:{"Content-Type":"application/json"}}));
