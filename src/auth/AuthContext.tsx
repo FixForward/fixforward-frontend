@@ -13,7 +13,8 @@ export function AuthProvider({children}:{children:ReactNode}){
   const result=await identityApi.login({email,password});const resolvedRole=normalizeRole(result.role);
   if(!resolvedRole)throw new Error("This account does not have a supported FixForward portal role.");
   setToken(result.accessToken);setRole(resolvedRole);setProfile({email:result.email,role:resolvedRole});
-  if(resolvedRole==="CUSTOMER"){try{setProfile(await identityApi.profile(result.accessToken));}catch(error){setToken(null);setRole(null);setProfile(null);throw error;}}\n  return resolvedRole;
+  if(resolvedRole==="CUSTOMER"){try{setProfile(await identityApi.profile(result.accessToken));}catch(error){setToken(null);setRole(null);setProfile(null);throw error;}}
+  return resolvedRole;
  }
  function signOut(){setToken(null);setProfile(null);setRole(null);}
  const value=useMemo(()=>({token,profile,role,signIn,signOut}),[token,profile,role]);
