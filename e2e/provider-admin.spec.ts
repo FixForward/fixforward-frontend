@@ -1,6 +1,6 @@
-import {expect,test} from "@playwright/test";
+import {expect,test,type Page} from "@playwright/test";
 const provider={id:"provider-1",businessName:"Repair Hub",ownerName:"Provider Owner",email:"provider@example.com",phone:"+919876543210",description:"Appliance repair",addressLine:"1 Main Road",city:"Hyderabad",state:"Telangana",postalCode:"500001",verificationStatus:"PENDING",active:true};
-async function loginAs(page:any,role:"ROLE_PROVIDER"|"ROLE_ADMIN"){
+async function loginAs(page:Page,role:"ROLE_PROVIDER"|"ROLE_ADMIN"){
  await page.route("http://localhost:8086/api/v1/identity/login",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({accessToken:"e2e-token",tokenType:"Bearer",expiresIn:3600,email:"e2e@example.com",role})}));
  await page.goto("/login");await page.getByLabel("Email address").fill("e2e@example.com");await page.getByLabel("Password").fill("password123");await page.getByRole("button",{name:"Sign in"}).click();
 }
