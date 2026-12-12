@@ -277,3 +277,16 @@ export const bookingJobApi = {
   createInspection:(jobId:string,input:{actualSymptoms:string;inspectionObservations:string;suspectedFault:string;diagnosticResults:string;requiredParts:string[];recommendedRepair:string},token:string)=>
     apiRequest<Record<string,unknown>>("/api/v1/repair-jobs/"+encodeURIComponent(jobId)+"/inspections",{method:"POST",body:JSON.stringify(input)},token)
 };
+
+export interface ProviderMatchingInboxEntry {
+  repairRequestId:string;assessmentId:string;outcome:string;rankingVersion:number;evaluatedAt:string;
+  candidate:{providerId:string;providerName:string;technicianId:string;minimumSkillExpertise:number;totalYearsExperience:number;exactPostalCodeMatch:boolean;averageRating:number|null;reviewCount:number|null};
+}
+export interface ProviderBookingSummary {
+  bookingId:string;repairRequestId:string;quotationId:string;customerId:string;technicianId:string|null;
+  appointmentDate:string|null;timeSlot:string|null;bookingStatus:string;createdAt:string;updatedAt:string;
+  repairJob:{repairJobId:string;status:string;createdAt:string;updatedAt:string}|null;
+}
+export const providerMatchingInboxApi = {
+  list:(token:string)=>apiRequest<ProviderMatchingInboxEntry[]>("/api/v1/provider/matching/repair-requests",{},token)
+};
