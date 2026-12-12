@@ -15,7 +15,7 @@ import {AdminDashboardPage,AdminProvidersPage,ComplaintsPage,ProviderDashboardPa
 function RoleHome(){const {role}=useAuth();return <Navigate to={role==="PROVIDER"?"/provider":role==="ADMIN"?"/admin":"/"} replace/>;}
 export default function App(){return <Routes>
  <Route path="/login" element={<LoginPage/>}/><Route path="/register" element={<RegisterPage/>}/>
- <Route element={<ProtectedRoute/>}><Route element={<AppShell/>}>
+ <Route element={<ProtectedRoute roles={["CUSTOMER"]}/>}><Route element={<AppShell/>}>
   <Route path="/" element={<DashboardPage/>}/>
   <Route path="/products" element={<ProductsPage/>}/><Route path="/documents" element={<DocumentsPage/>}/>
   <Route path="/repairs" element={<RepairsPage/>}/><Route path="/quotations" element={<QuotationsPage/>}/>
