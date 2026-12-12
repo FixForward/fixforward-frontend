@@ -60,3 +60,18 @@ This is a local development/test image only. Production deployment and hosting a
 - Reloading the application clears the in-memory session; sign in again.
 - Customer role is checked after login and backend services remain authoritative for every resource authorization decision.
 - Never commit real credentials, customer information or production tokens.
+
+
+## Provider and administrator portal (R9)
+
+The shared frontend also includes role-aware provider and administrator workspaces:
+- Provider dashboard and business registration.
+- Technician creation, skills, weekly availability and service-area management.
+- Itemised quotation submission through Quotation Service.
+- Appointment scheduling, technician assignment and inspection records for known booking/job IDs.
+- Admin provider dashboard and provider verification decisions.
+- Explicit contract-gap screens for the provider request inbox, booking/job queues and complaints/disputes; these are not simulated.
+
+Portal roles are selected from the Identity login response. Customer, provider and admin route groups are separated by role guards, while each backend service remains responsible for authoritative authorization.
+
+See [R9 Provider/Admin API and acceptance notes](docs/R9_PROVIDER_ADMIN_CONTRACTS.md) for endpoint mappings, security boundaries and the remaining backend contracts needed for full R9 acceptance.
