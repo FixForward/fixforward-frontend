@@ -285,6 +285,7 @@ export interface ProviderMatchingInboxEntry {
   requestDetails:{productId:string;productCategoryId:string;assessmentId:string;faultCategory:string;requiredSkills:string[];serviceLocation:{city:string;state:string;postalCode:string|null;country:string};faultDetails:{faultDescription:string;errorCode:string|null;additionalInformation:string|null}|null;attachmentDocumentIds:string[]};
   product:{productName:string;description:string|null;categoryName:string|null;brandName:string|null;modelName:string|null;modelNumber:string|null;warrantyStartDate:string|null;warrantyEndDate:string|null;warrantyProvider:string|null;warrantyStatus:string|null};
   attachmentPreviews:{documentId:string;documentType:string;originalFileName:string;contentType:string;fileSize:number;previewUrl:string;expiresAt:string}[];
+  assessment:{assessmentId:string;repairRequestId:string;schemaVersion:string;generatedAt:string;assessment:{faultSummary:string;possibleCauses:{cause:string;reasoning:string;confidence:number}[];urgency:string;troubleshootingGuidance:string[];recommendedNextSteps:string[];safetyWarnings:string[];confidence:number;uncertaintyNotes:string;faultCategory:string;requiredSkills:string[]}};
 }
 export interface ProviderBookingSummary {
   bookingId:string;repairRequestId:string;quotationId:string;customerId:string;technicianId:string|null;
