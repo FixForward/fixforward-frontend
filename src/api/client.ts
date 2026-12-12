@@ -282,6 +282,8 @@ export const bookingJobApi = {
 export interface ProviderMatchingInboxEntry {
   repairRequestId:string;assessmentId:string;outcome:string;rankingVersion:number;evaluatedAt:string;
   candidate:{providerId:string;providerName:string;technicianId:string;minimumSkillExpertise:number;totalYearsExperience:number;exactPostalCodeMatch:boolean;averageRating:number|null;reviewCount:number|null};
+  requestDetails:{productId:string;productCategoryId:string;assessmentId:string;faultCategory:string;requiredSkills:string[];serviceLocation:{city:string;state:string;postalCode:string|null;country:string};faultDetails:{faultDescription:string;errorCode:string|null;additionalInformation:string|null}|null;attachmentDocumentIds:string[]};
+  product:{productName:string;description:string|null;categoryName:string|null;brandName:string|null;modelName:string|null;modelNumber:string|null;warrantyStartDate:string|null;warrantyEndDate:string|null;warrantyProvider:string|null;warrantyStatus:string|null};
 }
 export interface ProviderBookingSummary {
   bookingId:string;repairRequestId:string;quotationId:string;customerId:string;technicianId:string|null;
