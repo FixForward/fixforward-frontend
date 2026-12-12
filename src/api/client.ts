@@ -227,3 +227,53 @@ export const lifecycleApi = {
   explain:(id:string,token:string)=>apiRequest<LifecycleExplanationRecord>(
     "/api/v1/lifecycle-assessments/"+encodeURIComponent(id)+"/explanation",{},token)
 };
+
+
+export interface ProviderProfileRecord {
+  id:string; businessName:string; ownerName:string; email:string; phone:string;
+  description?:string|null; addressLine:string; city:string; state:string; postalCode:string;
+  verificationStatus:"PENDING"|"VERIFIED"|"REJECTED"; active:boolean;
+}
+export interface ProviderRegistrationInput {
+  businessName:string; ownerName:string; email:string; phone:string; description?:string;
+  addressLine:string; city:string; state:string; postalCode:string;
+}
+export interface TechnicianRecord {
+  id:string; providerId:string; firstName:string; lastName:string; email?:string|null;
+  phone:string; active:boolean;
+}
+export interface TechnicianSkillRecord {
+  id:string; technicianId:string; skillName:string; expertiseLevel:"BEGINNER"|"INTERMEDIATE"|"ADVANCED"|"EXPERT";
+  yearsExperience:number|null;
+}
+export interface ProviderServiceAreaRecord {id:string;city:string;state:string;postalCode?:string|null;active:boolean;}
+export interface WeeklyAvailabilityRecord {intervals:{dayOfWeek:number;startTime:string;endTime:string}[];}
+export const providerApi = {
+  me:(token:string)=>apiRequest<{providerId:string}>("/api/providers/me",{},token),
+  get:(id:string,token:string)=>apiRequest<ProviderProfileRecord>("/api/providers/"+encodeURIComponent(id),{},token),
+  list:(token:string)=>apiRequest<ProviderProfileRecord[]>("/api/providers",{},token),
+  register:(input:ProviderRegistrationInput,token:string)=>apiRequest<ProviderProfileRecord>("/api/providers",{method:"POST",body:JSON.stringify(input)},token),
+  technicians:(providerId:string,token:string)=>apiRequest<TechnicianRecord[]>("/api/providers/"+encodeURIComponent(providerId)+"/technicians",{},token),
+  createTechnician:(providerId:string,input:{firstName:string;lastName:string;email?:string;phone:string},token:string)=>apiRequest<TechnicianRecord>("/api/providers/"+encodeURIComponent(providerId)+"/technicians",{method:"POST",body:JSON.stringify(input)},token),
+  skills:(providerId:string,technicianId:string,token:string)=>apiRequest<TechnicianSkillRecord[]>("/api/providers/"+encodeURIComponent(providerId)+"/technicians/"+encodeURIComponent(technicianId)+"/skills",{},token),
+  addSkill:(providerId:string,technicianId:string,input:{skillName:string;expertiseLevel:TechnicianSkillRecord["expertiseLevel"];yearsExperience:number},token:string)=>apiRequest<TechnicianSkillRecord>("/api/providers/"+encodeURIComponent(providerId)+"/technicians/"+encodeURIComponent(technicianId)+"/skills",{method:"POST",body:JSON.stringify(input)},token),
+  weeklyAvailability:(providerId:string,technicianId:string,token:string)=>apiRequest<WeeklyAvailabilityRecord>("/api/providers/"+encodeURIComponent(providerId)+"/technicians/"+encodeURIComponent(technicianId)+"/availability/weekly",{},token),
+  saveWeeklyAvailability:(providerId:string,technicianId:string,input:WeeklyAvailabilityRecord,token:string)=>apiRequest<WeeklyAvailabilityRecord>("/api/providers/"+encodeURIComponent(providerId)+"/technicians/"+encodeURIComponent(technicianId)+"/availability/weekly",{method:"PUT",body:JSON.stringify(input)},token),
+  serviceAreas:(providerId:string,token:string)=>apiRequest<ProviderServiceAreaRecord[]>("/api/providers/"+encodeURIComponent(providerId)+"/service-areas",{},token),
+  addServiceArea:(providerId:string,input:{city:string;state:string;postalCode?:string;active:boolean},token:string)=>apiRequest<ProviderServiceAreaRecord>("/api/providers/"+encodeURIComponent(providerId)+"/service-areas",{method:"POST",body:JSON.stringify(input)},token),
+  verification:(providerId:string,token:string)=>apiRequest<{providerId:string;verificationStatus:string}>("/api/providers/"+encodeURIComponent(providerId)+"/verification",{},token),
+  updateVerification:(providerId:string,verificationStatus:"PENDING"|"VERIFIED"|"REJECTED",token:string)=>apiRequest<{providerId:string;verificationStatus:string}>("/api/providers/"+encodeURIComponent(providerId)+"/verification",{method:"PUT",body:JSON.stringify({verificationStatus})},token)
+};
+export const providerQuotationApi = {
+  create:(input:{repairRequestId:string;currency:string;items:{kind:string;description:string;quantity:number;unitPrice:number}[]},token:string)=>
+    apiRequest<Record<string,unknown>>("/api/v1/quotations",{method:"POST",body:JSON.stringify(input)},token)
+};
+export const bookingJobApi = {
+  schedule:(bookingId:string,input:{appointmentDate:string;timeSlot:string},token:string)=>
+    apiRequest<Record<string,unknown>>("/api/v1/bookings/"+encodeURIComponent(bookingId)+"/appointment",{method:"PUT",body:JSON.stringify(input)},token),
+  assignTechnician:(bookingId:string,technicianId:string,token:string)=>
+    apiRequest<Record<string,unknown>>("/api/v1/bookings/"+encodeURIComponent(bookingId)+"/technician",{method:"PUT",body:JSON.stringify({technicianId})},token),
+  inspections:(jobId:string,token:string)=>apiRequest<Record<string,unknown>[]>("/api/v1/repair-jobs/"+encodeURIComponent(jobId)+"/inspections",{},token),
+  createInspection:(jobId:string,input:{actualSymptoms:string;inspectionObservations:string;suspectedFault:string;diagnosticResults:string;requiredParts:string[];recommendedRepair:string},token:string)=>
+    apiRequest<Record<string,unknown>>("/api/v1/repair-jobs/"+encodeURIComponent(jobId)+"/inspections",{method:"POST",body:JSON.stringify(input)},token)
+};
