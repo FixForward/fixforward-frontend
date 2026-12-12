@@ -19,7 +19,7 @@ describe("R9 provider and admin workflows",()=>{
   expect(body.repairRequestId).toBe("request-1");expect(body.items).toHaveLength(2);expect(body.providerId).toBeUndefined();expect(body.customerId).toBeUndefined();
  });
  it("loads provider profiles and calls the admin verification endpoint",async()=>{
-  const fetchMock=vi.spyOn(globalThis,"fetch").mockImplementation(async(input,init)=>{
+  const fetchMock=vi.spyOn(globalThis,"fetch").mockImplementation(async(input)=>{
    const url=String(input);
    if(url.endsWith("/api/providers"))return new Response(JSON.stringify([provider]),{status:200,headers:{"Content-Type":"application/json"}});
    if(url.endsWith("/api/providers/provider-1/verification"))return new Response(JSON.stringify({providerId:"provider-1",verificationStatus:"VERIFIED"}),{status:200,headers:{"Content-Type":"application/json"}});
