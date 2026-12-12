@@ -1,0 +1,27 @@
+import {expect,test} from "@playwright/test";
+const provider={id:"provider-1",businessName:"Repair Hub",ownerName:"Provider Owner",email:"provider@example.com",phone:"+919876543210",description:"Appliance repair",addressLine:"1 Main Road",city:"Hyderabad",state:"Telangana",postalCode:"500001",verificationStatus:"PENDING",active:true};
+async function loginAs(page:any,role:"ROLE_PROVIDER"|"ROLE_ADMIN"){
+ await page.route("http://localhost:8086/api/v1/identity/login",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({accessToken:"e2e-token",tokenType:"Bearer",expiresIn:3600,email:"e2e@example.com",role})}));
+ await page.goto("/login");await page.getByLabel("Email address").fill("e2e@example.com");await page.getByLabel("Password").fill("password123");await page.getByRole("button",{name:"Sign in"}).click();
+}
+test("provider role opens its dashboard and provider navigation",async({page})=>{
+ await page.route("http://localhost:8086/api/providers/me",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({providerId:"provider-1"})}));
+ await page.route("http://localhost:8086/api/providers/provider-1",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(provider)}));
+ await page.route("http://localhost:8086/api/providers/provider-1/technicians",route=>route.fulfill({status:200,contentType:"application/json",body:"[]"}));
+ await page.route("http://localhost:8086/api/providers/provider-1/service-areas",route=>route.fulfill({status:200,contentType:"application/json",body:"[]"}));
+ await loginAs(page,"ROLE_PROVIDER");
+ await expect(page).toHaveURL(/\/provider$/);await expect(page.getByRole("heading",{name:"Repair Hub"})).toBeVisible();await expect(page.getByRole("link",{name:"Technicians & availability"})).toBeVisible();
+});
+test("admin role opens provider verification and can record a decision",async({page})=>{
+ await page.route("http://localhost:8086/api/providers",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify([provider])}));
+ await page.route("http://localhost:8086/api/providers/provider-1/verification",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({providerId:"provider-1",verificationStatus:"VERIFIED"})}));
+ await loginAs(page,"ROLE_ADMIN");
+ await expect(page).toHaveURL(/\/admin$/);await page.getByRole("link",{name:"Provider verification"}).click();await expect(page.getByText("Repair Hub")).toBeVisible();await page.getByRole("button",{name:"Verify"}).click();await expect(page.getByRole("status")).toContainText("Provider verification updated.");
+});
+test("provider inbox explains missing provider-scoped backend contract",async({page})=>{
+ await page.route("http://localhost:8086/api/providers/me",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({providerId:"provider-1"})}));
+ await page.route("http://localhost:8086/api/providers/provider-1",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(provider)}));
+ await page.route("http://localhost:8086/api/providers/provider-1/technicians",route=>route.fulfill({status:200,contentType:"application/json",body:"[]"}));
+ await page.route("http://localhost:8086/api/providers/provider-1/service-areas",route=>route.fulfill({status:200,contentType:"application/json",body:"[]"}));
+ await loginAs(page,"ROLE_PROVIDER");await page.getByRole("link",{name:"Incoming requests"}).click();await expect(page.getByRole("heading",{name:"Awaiting an authoritative provider inbox API"})).toBeVisible();
+});
