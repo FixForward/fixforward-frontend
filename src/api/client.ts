@@ -269,6 +269,7 @@ export const providerQuotationApi = {
     apiRequest<Record<string,unknown>>("/api/v1/quotations",{method:"POST",body:JSON.stringify(input)},token)
 };
 export const bookingJobApi = {
+  providerBookings:(token:string)=>apiRequest<ProviderBookingSummary[]>("/api/v1/bookings/provider",{},token),
   schedule:(bookingId:string,input:{appointmentDate:string;timeSlot:string},token:string)=>
     apiRequest<Record<string,unknown>>("/api/v1/bookings/"+encodeURIComponent(bookingId)+"/appointment",{method:"PUT",body:JSON.stringify(input)},token),
   assignTechnician:(bookingId:string,technicianId:string,token:string)=>
