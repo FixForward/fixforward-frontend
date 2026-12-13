@@ -14,7 +14,7 @@ Customer-facing React application for FixForward, built using React, TypeScript,
 - Vitest component tests, Playwright browser smoke tests, ESLint, TypeScript build and GitHub Actions CI.
 - Multi-stage local Docker build using Nginx SPA routing.
 
-Feature sections are being integrated against service and API Gateway contracts. A section must not display fabricated data or claim an operation succeeded without a backend response.
+Customer and provider/admin workflows call their documented APIs through the Gateway. A section must not display fabricated data or claim an operation succeeded without a backend response. Complaints/disputes remain unavailable until the case-management contract is approved.
 
 ## Prerequisites
 
