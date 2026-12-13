@@ -1,11 +1,13 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
-import {documentApi,productApi,repairApi,type CreateRepairRequestInput,type DocumentRecord,type ProductRecord,type RepairRequestRecord} from "../api/client";
+import {bookingJobApi,documentApi,productApi,repairApi,type CustomerBookingSummary,type CreateRepairRequestInput,type DocumentRecord,type ProductRecord,type RepairRequestRecord} from "../api/client";
 import {useAuth} from "../auth/AuthContext";
 
 export function RepairsPage() {
   const {token}=useAuth();
   const [products,setProducts]=useState<ProductRecord[]>([]);
   const [requests,setRequests]=useState<RepairRequestRecord[]>([]);
+  const [bookings,setBookings]=useState<CustomerBookingSummary[]>([]);
+  const [bookingLoadError,setBookingLoadError]=useState("");
   const [repairDocuments,setRepairDocuments]=useState<DocumentRecord[]>([]);
   const [selectedAttachmentIds,setSelectedAttachmentIds]=useState<string[]>([]);
   const [documentLoadError,setDocumentLoadError]=useState("");
@@ -25,6 +27,13 @@ export function RepairsPage() {
     try{
       const [ownedProducts,history]=await Promise.all([productApi.list(token),repairApi.list(token)]);
       setProducts(ownedProducts);setRequests(history);
+      try{
+        setBookings(await bookingJobApi.customerBookings(token));
+        setBookingLoadError("");
+      }catch(e){
+        setBookings([]);
+        setBookingLoadError(e instanceof Error?e.message:"Unable to load booking progress.");
+      }
       if(ownedProducts.length)setProductId(current=>current||ownedProducts[0].id);
       try{
         const documents=await documentApi.list(token);
@@ -100,6 +109,20 @@ export function RepairsPage() {
           <strong>{request.status}</strong><span>{request.faultDetails.faultDescription}</span><small>{new Date(request.createdAt).toLocaleString()}</small>
           <button className="text-button" onClick={()=>void openRequest(request.id)}>View details</button>
         </article>)}</div>}
+        <div className="booking-progress-section">
+          <div className="panel-heading"><h2>Bookings and repair progress</h2><span className="muted">{bookings.length} booking(s)</span></div>
+          {bookingLoadError&&<div className="alert" role="alert">Booking progress is unavailable: {bookingLoadError}</div>}
+          {!bookingLoadError&&bookings.length===0&&<p className="muted">Accepted quotations that become bookings will appear here with their latest repair-job status.</p>}
+          {bookings.length>0&&<div className="booking-progress-list">{bookings.map(booking=><article className="booking-progress-card" key={booking.bookingId}>
+            <div className="booking-progress-title"><div><strong>Booking {booking.bookingId.slice(0,8)}</strong><small>Repair request {booking.repairRequestId.slice(0,8)}</small></div><span className="booking-status">{booking.bookingStatus.replaceAll("_"," ")}</span></div>
+            <div className="booking-progress-grid">
+              <div><span>Appointment</span><strong>{booking.appointmentDate?new Date(booking.appointmentDate+"T00:00:00").toLocaleDateString():"Not scheduled"}</strong></div>
+              <div><span>Time slot</span><strong>{booking.timeSlot||"Not scheduled"}</strong></div>
+              <div><span>Repair job</span><strong>{booking.repairJob?.status?.replaceAll("_"," ")||"Not created yet"}</strong></div>
+              <div><span>Last updated</span><strong>{new Date(booking.updatedAt).toLocaleString()}</strong></div>
+            </div>
+          </article>)}</div>}
+        </div>
       </section>
     </div>
     {selected&&<section className="panel passport-panel"><p className="eyebrow">REPAIR REQUEST DETAILS</p><h2>{selected.faultDetails.faultDescription}</h2>
