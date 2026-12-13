@@ -1,5 +1,5 @@
-import {fireEvent,render,screen,waitFor} from "@testing-library/react";
-import {beforeEach,describe,expect,it,vi} from "vitest";
+import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
 import {AssistantPage} from "./AssistantPage";
 
 const {api}=vi.hoisted(()=>({api:{create:vi.fn(),ask:vi.fn()}}));
@@ -7,6 +7,7 @@ vi.mock("../api/client",()=>({conversationApi:api}));
 vi.mock("../auth/AuthContext",()=>({useAuth:()=>({token:"customer-token",role:"CUSTOMER"})}));
 
 describe("customer AI assistant",()=>{
+  afterEach(()=>cleanup());
   beforeEach(()=>{vi.clearAllMocks();api.create.mockResolvedValue({conversationId:"conversation-1"});api.ask.mockResolvedValue({conversationId:"conversation-1",answer:"Check the power connection first."});});
   it("creates an owner-scoped conversation and displays the answer",async()=>{
     render(<AssistantPage/>);
