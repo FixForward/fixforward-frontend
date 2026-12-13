@@ -30,3 +30,17 @@
 
 .provider-record-main{display:grid;gap:5px}.provider-record-meta{display:flex;align-items:flex-end;flex-direction:column;gap:8px}.provider-record a{color:#176b53;text-decoration:underline;font-weight:600}.panel-heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.status-chip{display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;background:#edf5ef;color:#245e46;font-size:10px;font-weight:700;letter-spacing:.04em}
 @media(max-width:600px){.provider-record-meta{align-items:flex-start}.panel-heading-row{align-items:flex-start;flex-direction:column}}
+
+
+/* Customer AI assistant */
+.assistant-page{gap:14px}
+.assistant-disclaimer{padding:12px 14px;border:1px solid #e6e2cc;border-radius:10px;background:#fbfaf3;color:#6e6039;font-size:12px;line-height:1.55}
+.assistant-transcript{display:grid;gap:14px;min-height:260px;max-height:52vh;overflow:auto;align-content:start}
+.assistant-message{max-width:min(88%,680px);padding:12px 14px;border-radius:12px;background:#f3f7f3;border:1px solid #e2ebe3}
+.assistant-message.user{justify-self:end;background:#eaf3ed;border-color:#d5e6d9}
+.assistant-message strong{font-size:11px;color:#315b45}
+.assistant-message p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.65;margin:7px 0 0;color:#34463a}
+.assistant-composer{display:grid;gap:10px}
+.assistant-composer textarea{width:100%;resize:vertical;border:1px solid #dce6dd;border-radius:10px;padding:12px;font:inherit;font-size:13px}
+.assistant-composer-footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.assistant-session{font-size:11px}
