@@ -2,7 +2,7 @@ import {fireEvent,render,screen,waitFor} from "@testing-library/react";
 import {beforeEach,describe,expect,it,vi} from "vitest";
 import {AssistantPage} from "./AssistantPage";
 
-const api={create:vi.fn(),ask:vi.fn()};
+const {api}=vi.hoisted(()=>({api:{create:vi.fn(),ask:vi.fn()}}));
 vi.mock("../api/client",()=>({conversationApi:api}));
 vi.mock("../auth/AuthContext",()=>({useAuth:()=>({token:"customer-token",role:"CUSTOMER"})}));
 
