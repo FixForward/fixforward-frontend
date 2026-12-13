@@ -5,7 +5,6 @@ import {AppShell} from "./components/AppShell";
 import {DashboardPage} from "./pages/DashboardPage";
 import {LoginPage} from "./pages/LoginPage";
 import {RegisterPage} from "./pages/RegisterPage";
-import {FeaturePage} from "./pages/FeaturePage";
 import {ProductsPage} from "./pages/ProductsPage";
 import {RepairsPage} from "./pages/RepairsPage";
 import {DocumentsPage} from "./pages/DocumentsPage";
