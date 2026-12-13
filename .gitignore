@@ -22,6 +22,7 @@ HELP.md
 # ==========================================
 node_modules/
 dist/
+*.tsbuildinfo
 
 # ==========================================
 # Python / Machine Learning
