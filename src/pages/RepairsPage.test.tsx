@@ -1,4 +1,4 @@
-import {cleanup,render,screen} from "@testing-library/react";
+import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
 import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
 import {RepairsPage} from "./RepairsPage";
 import {bookingJobApi,documentApi,productApi,repairApi} from "../api/client";
@@ -48,5 +48,35 @@ describe("customer repair and booking progress",()=>{
     render(<RepairsPage/>);
     expect(await screen.findByRole("alert")).toHaveTextContent("Booking Service unavailable");
     expect(screen.queryByText("CONFIRMED")).not.toBeInTheDocument();
+  });
+
+  it("submits the selected future appointment window as ISO instants",async()=>{
+    products.list.mockResolvedValue([{id:"product-1",name:"Laptop",serialNumber:"LAP-1"}]);
+    repairs.create.mockResolvedValue({
+      id:"repair-1",customerId:"customer-1",productId:"product-1",status:"SUBMITTED",
+      requestedAppointmentStart:"2035-06-01T10:00:00Z",requestedAppointmentEnd:"2035-06-01T12:00:00Z",
+      attachmentDocumentIds:[],faultDetails:{id:"fault-1",faultDescription:"Does not start"},
+      createdAt:"2035-01-01T00:00:00Z",updatedAt:"2035-01-01T00:00:00Z"
+    });
+    render(<RepairsPage/>);
+    fireEvent.change(await screen.findByLabelText("Fault description"),{target:{value:"Does not start"}});
+    fireEvent.change(screen.getByLabelText("Requested appointment start"),{target:{value:"2035-06-01T10:00"}});
+    fireEvent.change(screen.getByLabelText("Requested appointment end"),{target:{value:"2035-06-01T12:00"}});
+    fireEvent.click(screen.getByRole("button",{name:"Submit repair request"}));
+    await waitFor(()=>expect(repairs.create).toHaveBeenCalledWith(expect.objectContaining({
+      productId:"product-1",requestedAppointmentStart:new Date("2035-06-01T10:00").toISOString(),
+      requestedAppointmentEnd:new Date("2035-06-01T12:00").toISOString()
+    }),"customer-test-token"));
+  });
+
+  it("rejects a requested appointment window that has already passed",async()=>{
+    products.list.mockResolvedValue([{id:"product-1",name:"Laptop",serialNumber:"LAP-1"}]);
+    render(<RepairsPage/>);
+    fireEvent.change(await screen.findByLabelText("Fault description"),{target:{value:"Does not start"}});
+    fireEvent.change(screen.getByLabelText("Requested appointment start"),{target:{value:"2020-01-01T10:00"}});
+    fireEvent.change(screen.getByLabelText("Requested appointment end"),{target:{value:"2020-01-01T12:00"}});
+    fireEvent.click(screen.getByRole("button",{name:"Submit repair request"}));
+    expect(await screen.findByText("Choose a future appointment window with an end after its start.")).toBeInTheDocument();
+    expect(repairs.create).not.toHaveBeenCalled();
   });
 });
