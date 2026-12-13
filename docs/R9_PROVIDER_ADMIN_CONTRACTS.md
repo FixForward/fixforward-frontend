@@ -1,237 +1,67 @@
-# R9 Provider and Admin Frontend — API and acceptance notes
+# Provider and Admin Frontend — R9 implementation and acceptance
 
-## Implemented portal surface
+## Implemented in the shared frontend
 
-The R9 frontend is part of the shared React + TypeScript application. Identity login resolves the account role and routes the user to a customer, provider, or administrator workspace. Customer routes require the customer role; provider routes require the provider role; administrative routes require the admin role. The backend remains authoritative for authentication, ownership and authorization.
+The customer, provider and administrator portals share the React + TypeScript application. Identity login resolves the account role; route guards separate customer, provider and administrator workspaces. Backend services remain authoritative for authentication, ownership and authorization.
 
-| R9 task | Frontend implementation | Backend contract |
+| R9 task | Frontend status | Notes |
 |---|---|---|
-| R9.1 Provider dashboard | Provider profile, verification status, technician and service-area counts | Provider Service `GET /api/providers/me`, `GET /api/providers/{id}`, technician and service-area reads |
-| R9.2 Provider registration | Business registration form tied to signed-in account email | Provider Service `POST /api/providers`; registration is accepted only when the authenticated identity is allowed by provider authorization |
-| R9.3 Technician profiles | Create/list/select technician profiles | Provider Service `/api/providers/{providerId}/technicians` |
-| R9.4 Skills and availability | Add technician skills; replace weekly availability; add service areas | Provider Service technician skills, `availability/weekly`, and `service-areas` endpoints |
-| R9.5 Incoming repair requests | Contract-gap screen; no fake inbox or customer-data access | **Missing:** provider-scoped request list/detail and accept/decline actions |
-| R9.6 Quotation submission | Itemised parts and labour quotation form | Quotation Service `POST /api/v1/quotations`; provider identity and request eligibility are resolved server-side |
-| R9.7 Booking/job management | Appointment scheduling and technician assignment by known booking ID | Booking Service supports `PUT /api/v1/bookings/{id}/appointment` and `PUT /api/v1/bookings/{id}/technician`; **missing:** provider-scoped booking/job list and detail APIs |
-| R9.8 Inspection interface | Load and submit inspection records for a known repair job | Booking/Job Service `GET/POST /api/v1/repair-jobs/{id}/inspections` |
-| R9.9 Admin dashboard | Provider counts and verification workload | Provider Service `GET /api/providers` |
-| R9.10 Provider verification | Verify, reject or reset provider status | Provider Service `PUT /api/providers/{id}/verification`, backend restricted to `ROLE_ADMIN` |
-| R9.11 Complaints and disputes | Contract-gap screen; no simulated cases | **Missing:** complaints/disputes domain, API, authorization and status workflow |
-| R9.12 Gateway integration | Uses the configured Gateway base URL and existing public paths | Gateway README documents Provider, Quotation and Booking/Job routes |
-| R9.13 Error handling | Shared API error mapping and per-page loading/error/success states | Existing typed API client |
-| R9.14 Component and E2E tests | Vitest workflow tests and Playwright provider/admin acceptance tests | CI evidence required on the PR head |
-| R9.15 PR and review | Draft PR opened for review after implementation/verification | Independent Kashyap review and passing merge-gate CI required |
+| R9.1 Provider dashboard | Implemented | Provider profile, verification status, technician and service-area counts. |
+| R9.2 Provider registration | Implemented | Registration uses the authenticated provider session. |
+| R9.3 Technician profiles | Implemented | Create, list and select technicians. |
+| R9.4 Skills and availability | Implemented | Manage skills, weekly availability and service areas. |
+| R9.5 Incoming repair requests | Implemented | Provider-scoped matched inbox; shows only authorised repair/product details, AI assessment and expiring attachment previews. |
+| R9.6 Quotation submission | Implemented | Itemised quotation submitted through Quotation Service. |
+| R9.7 Booking/job management | Implemented | Provider-owned booking list, appointment scheduling and technician assignment. |
+| R9.8 Inspection interface | Implemented | Load and submit inspection records for repair jobs. |
+| R9.9 Admin dashboard | Implemented | Provider counts and verification workload. |
+| R9.10 Provider verification | Implemented | Admin-only verification decisions through Provider Service. |
+| R9.11 Complaints and disputes | Blocked by product/API contract | No approved case model, access policy, status lifecycle, SLA, or API exists. The UI explicitly reports this gap and does not fabricate case records. |
+| R9.12 Gateway integration | Implemented for documented routes | Uses the configured Gateway base URL. Customer AI conversation route is proposed in Gateway PR #9. |
+| R9.13 Error handling | Implemented | Shared API error mapping and loading/error/success states. |
+| R9.14 Component and E2E tests | Implemented; live acceptance pending | Unit/component tests and Playwright browser tests run in CI. |
+| R9.15 PR and review | Merged implementation; follow-up PRs under review | Provider/Admin implementation merged as PR #5. |
 
-## Important backend gaps
+## Security and data boundaries
 
-The provider request inbox is now implemented across the Matching, Provider, Repair Request, Product, AI and Document services. Matching Service filters persisted MATCHED candidates to the provider profile resolved by Provider Service, then retrieves provider-safe repair details, brand/model/warranty, validated AI assessment and five-minute presigned photo/video previews. Customer identity/contact data is not returned. Backend PRs must merge together and the deployed internal machine-token/JWKS settings and browser-reachable S3 presigned endpoint must be configured before production acceptance. The UI does not add accept/decline controls because the R9 IDP does not specify those actions.
+- Access tokens remain in memory only; reloading requires sign-in again.
+- Route guards are a UI boundary, not a substitute for backend authorization.
+- Provider profile IDs are obtained from Provider Service; Identity user IDs are not treated as provider IDs.
+- Quotation payloads omit customer/provider IDs; the owning service resolves identity from trusted token context.
+- Provider inbox results are provider-scoped. Customer contact details are not exposed.
+- Repair attachment previews are short-lived signed URLs.
+- No request, booking, inspection, quotation or complaint record is fabricated.
 
-The Booking and Job Service now exposes a provider-scoped booking/job list. It resolves provider ownership by forwarding the signed bearer token to Provider Service /api/providers/me, and returns associated repair-job status with appointment/technician details. Appointment scheduling and technician assignment remain available by known booking ID.
+## Customer AI assistant
 
-No complaints/disputes service contract was found in the reviewed repositories. R9.11 is explicitly blocked by [frontend issue #6](https://github.com/FixForward/fixforward-frontend/issues/6) until project owners define case records, access policy, list/detail endpoints, allowed transitions, evidence, SLAs and resolution actions.
+The customer assistant now uses the AI Service's owner-scoped conversation API:
 
-These gaps cannot be truthfully marked 100% complete by frontend code alone. The required APIs must be implemented and reviewed by their owning service teams, then integrated and covered by end-to-end tests.
+- `POST /api/v1/conversations` creates a conversation for the authenticated customer.
+- `POST /api/v1/conversations/{conversationId}/ask` sends a question and returns the answer.
+- The frontend sends the customer's Bearer token and reuses the service-issued conversation ID for follow-up turns.
+- AI Service requires `ROLE_CUSTOMER`, validates the Identity JWT and checks conversation ownership on every request.
+- The API Gateway route is proposed in [Gateway PR #9](https://github.com/FixForward/fixforward-api-gateway/pull/9); the frontend implementation is proposed in [Frontend PR #8](https://github.com/FixForward/fixforward-frontend/pull/8).
 
-## Security notes
+This general conversation feature does not grant the model authority to change business records. Product Passport, repair progress and maintenance assistant APIs remain separate, explicitly scoped AI capabilities.
 
-- Access tokens remain in memory only; a page reload requires sign-in again.
-- Role-based route guards are usability boundaries, not substitutes for backend authorization.
-- Provider profile IDs are retrieved from `GET /api/providers/me`; the UI does not treat the Identity user ID as a Provider profile ID.
-- Quotation payloads intentionally omit `providerId` and `customerId`; Quotation Service resolves both from trusted service/token context.
-- Admin verification writes are protected by the Provider Service's `ROLE_ADMIN` authorization.
-- The browser does not fabricate request, booking, inspection, quotation or complaint records.
+## Verification
 
-## Verification commands
+The main branch's last confirmed CI run passed:
+- ESLint
+- Vitest
+- TypeScript production build
+- Playwright smoke tests
+- Docker image build
+- Nginx container health and SPA response
 
-```bash
-npm ci
-npm run lint
-npm test
-npm run build
-npx playwright install --with-deps chromium
-npm run test:e2e
-docker build --pull -t fixforward-frontend:r9 .
-docker run --detach --name fixforward-frontend-r9 --publish 127.0.0.1:18080:80 fixforward-frontend:r9
-curl --fail http://127.0.0.1:18080/health
-curl --fail http://127.0.0.1:18080/
-docker rm --force fixforward-frontend-r9
-```
+The follow-up assistant and Gateway PRs must independently pass their GitHub Actions checks before merge. Live customer/provider journeys still require the full Identity, Gateway and downstream service stack with environment-specific JWKS, issuer, audience, internal service credentials and attachment URL configuration.
 
-GitHub Actions runs these checks on GitHub-hosted Ubuntu runners. No local Docker Desktop installation is required for the CI verification path.| R9.5 | Provider matched-request inbox with authorised repair/product/AI details and expiring repair photo/video previews | Backend PRs pending merge; CI implemented and passing/in progress | Matching, Provider, Repair Request, Product, AI, Document and Gateway services |
+## Remaining acceptance conditions
 
-## Implemented portal surface
+1. Merge Gateway PR #9 after review and passing CI.
+2. Merge Frontend PR #8 after review and passing CI.
+3. Run authenticated customer conversation acceptance against the deployed local service stack.
+4. Run full customer-to-provider-to-booking acceptance against live services.
+5. Obtain an approved complaints/disputes product and API contract before implementing R9.11.
 
-The R9 frontend is part of the shared React + TypeScript application. Identity login resolves the account role and routes the user to a customer, provider, or administrator workspace. Customer routes require the customer role; provider routes require the provider role; administrative routes require the admin role. The backend remains authoritative for authentication, ownership and authorization.
-
-| R9 task | Frontend implementation | Backend contract |
-|---|---|---|
-| R9.1 Provider dashboard | Provider profile, verification status, technician and service-area counts | Provider Service `GET /api/providers/me`, `GET /api/providers/{id}`, technician and service-area reads |
-| R9.2 Provider registration | Business registration form tied to signed-in account email | Provider Service `POST /api/providers`; registration is accepted only when the authenticated identity is allowed by provider authorization |
-| R9.3 Technician profiles | Create/list/select technician profiles | Provider Service `/api/providers/{providerId}/technicians` |
-| R9.4 Skills and availability | Add technician skills; replace weekly availability; add service areas | Provider Service technician skills, `availability/weekly`, and `service-areas` endpoints |
-| R9.5 Incoming repair requests | Contract-gap screen; no fake inbox or customer-data access | **Missing:** provider-scoped request list/detail and accept/decline actions |
-| R9.6 Quotation submission | Itemised parts and labour quotation form | Quotation Service `POST /api/v1/quotations`; provider identity and request eligibility are resolved server-side |
-| R9.7 Booking/job management | Appointment scheduling and technician assignment by known booking ID | Booking Service supports `PUT /api/v1/bookings/{id}/appointment` and `PUT /api/v1/bookings/{id}/technician`; **missing:** provider-scoped booking/job list and detail APIs |
-| R9.8 Inspection interface | Load and submit inspection records for a known repair job | Booking/Job Service `GET/POST /api/v1/repair-jobs/{id}/inspections` |
-| R9.9 Admin dashboard | Provider counts and verification workload | Provider Service `GET /api/providers` |
-| R9.10 Provider verification | Verify, reject or reset provider status | Provider Service `PUT /api/providers/{id}/verification`, backend restricted to `ROLE_ADMIN` |
-| R9.11 Complaints and disputes | Contract-gap screen; no simulated cases | **Missing:** complaints/disputes domain, API, authorization and status workflow |
-| R9.12 Gateway integration | Uses the configured Gateway base URL and existing public paths | Gateway README documents Provider, Quotation and Booking/Job routes |
-| R9.13 Error handling | Shared API error mapping and per-page loading/error/success states | Existing typed API client |
-| R9.14 Component and E2E tests | Vitest workflow tests and Playwright provider/admin acceptance tests | CI evidence required on the PR head |
-| R9.15 PR and review | Draft PR opened for review after implementation/verification | Independent Kashyap review and passing merge-gate CI required |
-
-## Important backend gaps
-
-The available service controllers and API documentation do not provide a provider-scoped incoming repair-request inbox. The Matching Service exposes customer matching-result retrieval and internal quotation eligibility, not a provider request queue. Therefore the provider UI does not call customer endpoints or expose other customers' request data.
-
-The Booking and Job Service currently exposes appointment updates, technician assignment, job status-history, completion and inspection operations, but no provider-scoped booking/job list endpoint. The UI can update a booking when the provider already has its authoritative ID, but cannot populate a complete operational queue.
-
-No complaints/disputes service contract was found in the reviewed repositories. R9.11 is represented as an explicit blocked state until the project owners define case records, access policy, list/detail endpoints, allowed transitions, and resolution actions.
-
-These gaps cannot be truthfully marked 100% complete by frontend code alone. The required APIs must be implemented and reviewed by their owning service teams, then integrated and covered by end-to-end tests.
-
-## Security notes
-
-- Access tokens remain in memory only; a page reload requires sign-in again.
-- Role-based route guards are usability boundaries, not substitutes for backend authorization.
-- Provider profile IDs are retrieved from `GET /api/providers/me`; the UI does not treat the Identity user ID as a Provider profile ID.
-- Quotation payloads intentionally omit `providerId` and `customerId`; Quotation Service resolves both from trusted service/token context.
-- Admin verification writes are protected by the Provider Service's `ROLE_ADMIN` authorization.
-- The browser does not fabricate request, booking, inspection, quotation or complaint records.
-
-## Verification commands
-
-```bash
-npm ci
-npm run lint
-npm test
-npm run build
-npx playwright install --with-deps chromium
-npm run test:e2e
-docker build --pull -t fixforward-frontend:r9 .
-docker run --detach --name fixforward-frontend-r9 --publish 127.0.0.1:18080:80 fixforward-frontend:r9
-curl --fail http://127.0.0.1:18080/health
-curl --fail http://127.0.0.1:18080/
-docker rm --force fixforward-frontend-r9
-```
-
-GitHub Actions runs these checks on GitHub-hosted Ubuntu runners. No local Docker Desktop installation is required for the CI verification path.| R9.7 | Provider-owned booking/job list, appointment scheduling and technician assignment | Backend PR #23 CI passed; awaiting merge and integrated acceptance | Booking/Job and Provider services |
-
-## Implemented portal surface
-
-The R9 frontend is part of the shared React + TypeScript application. Identity login resolves the account role and routes the user to a customer, provider, or administrator workspace. Customer routes require the customer role; provider routes require the provider role; administrative routes require the admin role. The backend remains authoritative for authentication, ownership and authorization.
-
-| R9 task | Frontend implementation | Backend contract |
-|---|---|---|
-| R9.1 Provider dashboard | Provider profile, verification status, technician and service-area counts | Provider Service `GET /api/providers/me`, `GET /api/providers/{id}`, technician and service-area reads |
-| R9.2 Provider registration | Business registration form tied to signed-in account email | Provider Service `POST /api/providers`; registration is accepted only when the authenticated identity is allowed by provider authorization |
-| R9.3 Technician profiles | Create/list/select technician profiles | Provider Service `/api/providers/{providerId}/technicians` |
-| R9.4 Skills and availability | Add technician skills; replace weekly availability; add service areas | Provider Service technician skills, `availability/weekly`, and `service-areas` endpoints |
-| R9.5 Incoming repair requests | Contract-gap screen; no fake inbox or customer-data access | **Missing:** provider-scoped request list/detail and accept/decline actions |
-| R9.6 Quotation submission | Itemised parts and labour quotation form | Quotation Service `POST /api/v1/quotations`; provider identity and request eligibility are resolved server-side |
-| R9.7 Booking/job management | Appointment scheduling and technician assignment by known booking ID | Booking Service supports `PUT /api/v1/bookings/{id}/appointment` and `PUT /api/v1/bookings/{id}/technician`; **missing:** provider-scoped booking/job list and detail APIs |
-| R9.8 Inspection interface | Load and submit inspection records for a known repair job | Booking/Job Service `GET/POST /api/v1/repair-jobs/{id}/inspections` |
-| R9.9 Admin dashboard | Provider counts and verification workload | Provider Service `GET /api/providers` |
-| R9.10 Provider verification | Verify, reject or reset provider status | Provider Service `PUT /api/providers/{id}/verification`, backend restricted to `ROLE_ADMIN` |
-| R9.11 Complaints and disputes | Contract-gap screen; no simulated cases | **Missing:** complaints/disputes domain, API, authorization and status workflow |
-| R9.12 Gateway integration | Uses the configured Gateway base URL and existing public paths | Gateway README documents Provider, Quotation and Booking/Job routes |
-| R9.13 Error handling | Shared API error mapping and per-page loading/error/success states | Existing typed API client |
-| R9.14 Component and E2E tests | Vitest workflow tests and Playwright provider/admin acceptance tests | CI evidence required on the PR head |
-| R9.15 PR and review | Draft PR opened for review after implementation/verification | Independent Kashyap review and passing merge-gate CI required |
-
-## Important backend gaps
-
-The available service controllers and API documentation do not provide a provider-scoped incoming repair-request inbox. The Matching Service exposes customer matching-result retrieval and internal quotation eligibility, not a provider request queue. Therefore the provider UI does not call customer endpoints or expose other customers' request data.
-
-The Booking and Job Service currently exposes appointment updates, technician assignment, job status-history, completion and inspection operations, but no provider-scoped booking/job list endpoint. The UI can update a booking when the provider already has its authoritative ID, but cannot populate a complete operational queue.
-
-No complaints/disputes service contract was found in the reviewed repositories. R9.11 is represented as an explicit blocked state until the project owners define case records, access policy, list/detail endpoints, allowed transitions, and resolution actions.
-
-These gaps cannot be truthfully marked 100% complete by frontend code alone. The required APIs must be implemented and reviewed by their owning service teams, then integrated and covered by end-to-end tests.
-
-## Security notes
-
-- Access tokens remain in memory only; a page reload requires sign-in again.
-- Role-based route guards are usability boundaries, not substitutes for backend authorization.
-- Provider profile IDs are retrieved from `GET /api/providers/me`; the UI does not treat the Identity user ID as a Provider profile ID.
-- Quotation payloads intentionally omit `providerId` and `customerId`; Quotation Service resolves both from trusted service/token context.
-- Admin verification writes are protected by the Provider Service's `ROLE_ADMIN` authorization.
-- The browser does not fabricate request, booking, inspection, quotation or complaint records.
-
-## Verification commands
-
-```bash
-npm ci
-npm run lint
-npm test
-npm run build
-npx playwright install --with-deps chromium
-npm run test:e2e
-docker build --pull -t fixforward-frontend:r9 .
-docker run --detach --name fixforward-frontend-r9 --publish 127.0.0.1:18080:80 fixforward-frontend:r9
-curl --fail http://127.0.0.1:18080/health
-curl --fail http://127.0.0.1:18080/
-docker rm --force fixforward-frontend-r9
-```
-
-GitHub Actions runs these checks on GitHub-hosted Ubuntu runners. No local Docker Desktop installation is required for the CI verification path.| R9.5 | Provider matched-request inbox with authorised repair/product/AI details and expiring repair photo/video previews | Backend PRs pending merge; CI implemented and passing/in progress | Matching, Provider, Repair Request, Product, AI, Document and Gateway services |
-
-## Implemented portal surface
-
-The R9 frontend is part of the shared React + TypeScript application. Identity login resolves the account role and routes the user to a customer, provider, or administrator workspace. Customer routes require the customer role; provider routes require the provider role; administrative routes require the admin role. The backend remains authoritative for authentication, ownership and authorization.
-
-| R9 task | Frontend implementation | Backend contract |
-|---|---|---|
-| R9.1 Provider dashboard | Provider profile, verification status, technician and service-area counts | Provider Service `GET /api/providers/me`, `GET /api/providers/{id}`, technician and service-area reads |
-| R9.2 Provider registration | Business registration form tied to signed-in account email | Provider Service `POST /api/providers`; registration is accepted only when the authenticated identity is allowed by provider authorization |
-| R9.3 Technician profiles | Create/list/select technician profiles | Provider Service `/api/providers/{providerId}/technicians` |
-| R9.4 Skills and availability | Add technician skills; replace weekly availability; add service areas | Provider Service technician skills, `availability/weekly`, and `service-areas` endpoints |
-| R9.5 Incoming repair requests | Contract-gap screen; no fake inbox or customer-data access | **Missing:** provider-scoped request list/detail and accept/decline actions |
-| R9.6 Quotation submission | Itemised parts and labour quotation form | Quotation Service `POST /api/v1/quotations`; provider identity and request eligibility are resolved server-side |
-| R9.7 Booking/job management | Appointment scheduling and technician assignment by known booking ID | Booking Service supports `PUT /api/v1/bookings/{id}/appointment` and `PUT /api/v1/bookings/{id}/technician`; **missing:** provider-scoped booking/job list and detail APIs |
-| R9.8 Inspection interface | Load and submit inspection records for a known repair job | Booking/Job Service `GET/POST /api/v1/repair-jobs/{id}/inspections` |
-| R9.9 Admin dashboard | Provider counts and verification workload | Provider Service `GET /api/providers` |
-| R9.10 Provider verification | Verify, reject or reset provider status | Provider Service `PUT /api/providers/{id}/verification`, backend restricted to `ROLE_ADMIN` |
-| R9.11 Complaints and disputes | Contract-gap screen; no simulated cases | **Missing:** complaints/disputes domain, API, authorization and status workflow |
-| R9.12 Gateway integration | Uses the configured Gateway base URL and existing public paths | Gateway README documents Provider, Quotation and Booking/Job routes |
-| R9.13 Error handling | Shared API error mapping and per-page loading/error/success states | Existing typed API client |
-| R9.14 Component and E2E tests | Vitest workflow tests and Playwright provider/admin acceptance tests | CI evidence required on the PR head |
-| R9.15 PR and review | Draft PR opened for review after implementation/verification | Independent Kashyap review and passing merge-gate CI required |
-
-## Important backend gaps
-
-The available service controllers and API documentation do not provide a provider-scoped incoming repair-request inbox. The Matching Service exposes customer matching-result retrieval and internal quotation eligibility, not a provider request queue. Therefore the provider UI does not call customer endpoints or expose other customers' request data.
-
-The Booking and Job Service currently exposes appointment updates, technician assignment, job status-history, completion and inspection operations, but no provider-scoped booking/job list endpoint. The UI can update a booking when the provider already has its authoritative ID, but cannot populate a complete operational queue.
-
-No complaints/disputes service contract was found in the reviewed repositories. R9.11 is represented as an explicit blocked state until the project owners define case records, access policy, list/detail endpoints, allowed transitions, and resolution actions.
-
-These gaps cannot be truthfully marked 100% complete by frontend code alone. The required APIs must be implemented and reviewed by their owning service teams, then integrated and covered by end-to-end tests.
-
-## Security notes
-
-- Access tokens remain in memory only; a page reload requires sign-in again.
-- Role-based route guards are usability boundaries, not substitutes for backend authorization.
-- Provider profile IDs are retrieved from `GET /api/providers/me`; the UI does not treat the Identity user ID as a Provider profile ID.
-- Quotation payloads intentionally omit `providerId` and `customerId`; Quotation Service resolves both from trusted service/token context.
-- Admin verification writes are protected by the Provider Service's `ROLE_ADMIN` authorization.
-- The browser does not fabricate request, booking, inspection, quotation or complaint records.
-
-## Verification commands
-
-```bash
-npm ci
-npm run lint
-npm test
-npm run build
-npx playwright install --with-deps chromium
-npm run test:e2e
-docker build --pull -t fixforward-frontend:r9 .
-docker run --detach --name fixforward-frontend-r9 --publish 127.0.0.1:18080:80 fixforward-frontend:r9
-curl --fail http://127.0.0.1:18080/health
-curl --fail http://127.0.0.1:18080/
-docker rm --force fixforward-frontend-r9
-```
-
-GitHub Actions runs these checks on GitHub-hosted Ubuntu runners. No local Docker Desktop installation is required for the CI verification path.
+Production deployment and hosting are outside the frontend task scope.
