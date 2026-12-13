@@ -308,3 +308,19 @@ export const conversationApi = {
     {method:"POST",body:JSON.stringify({question})},token
   )
 };
+
+export interface ProductPassportAssistantResponse { productId:string; answer:string; productDataRetrieved:boolean; grounded:boolean; disclaimer:string; }
+export const productPassportAssistantApi = {
+  ask:(productId:string,question:string,token:string)=>apiRequest<ProductPassportAssistantResponse>(
+    "/api/v1/product-passport/"+encodeURIComponent(productId)+"/ask",
+    {method:"POST",body:JSON.stringify({question})},token
+  )
+};
+export interface MaintenanceRecordSummary { historyType:string; description:string; recordedAt:string; }
+export interface MaintenanceRecommendationResponse { productId:string; answer:string; recordsUsed:MaintenanceRecordSummary[]; grounded:boolean; disclaimer:string; }
+export const maintenanceRecommendationApi = {
+  ask:(productId:string,question:string,token:string)=>apiRequest<MaintenanceRecommendationResponse>(
+    "/api/v1/maintenance-recommendations/"+encodeURIComponent(productId)+"/ask",
+    {method:"POST",body:JSON.stringify({question})},token
+  )
+};
