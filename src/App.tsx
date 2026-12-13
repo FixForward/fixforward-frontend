@@ -6,6 +6,7 @@ import {DashboardPage} from "./pages/DashboardPage";
 import {LoginPage} from "./pages/LoginPage";
 import {RegisterPage} from "./pages/RegisterPage";
 import {FeaturePage} from "./pages/FeaturePage";
+import {AssistantPage} from "./pages/AssistantPage";
 import {ProductsPage} from "./pages/ProductsPage";
 import {RepairsPage} from "./pages/RepairsPage";
 import {DocumentsPage} from "./pages/DocumentsPage";
@@ -19,7 +20,7 @@ export default function App(){return <Routes>
   <Route path="/" element={<DashboardPage/>}/>
   <Route path="/products" element={<ProductsPage/>}/><Route path="/documents" element={<DocumentsPage/>}/>
   <Route path="/repairs" element={<RepairsPage/>}/><Route path="/quotations" element={<QuotationsPage/>}/>
-  <Route path="/lifecycle" element={<LifecyclePage/>}/><Route path="/assistant" element={<FeaturePage title="FixForward assistant" description="Ask questions using information authorised for your account."/>}/>
+  <Route path="/lifecycle" element={<LifecyclePage/>}/><Route path="/assistant" element={<AssistantPage/>}/>
  </Route></Route>
  <Route element={<ProtectedRoute roles={["PROVIDER"]}/>}><Route element={<AppShell/>}>
   <Route path="/provider" element={<ProviderDashboardPage/>}/><Route path="/provider/register" element={<ProviderRegistrationPage/>}/>
