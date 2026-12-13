@@ -269,6 +269,7 @@ export const providerQuotationApi = {
     apiRequest<Record<string,unknown>>("/api/v1/quotations",{method:"POST",body:JSON.stringify(input)},token)
 };
 export const bookingJobApi = {
+  customerBookings:(token:string)=>apiRequest<CustomerBookingSummary[]>("/api/v1/bookings/customer",{},token),
   providerBookings:(token:string)=>apiRequest<ProviderBookingSummary[]>("/api/v1/bookings/provider",{},token),
   schedule:(bookingId:string,input:{appointmentDate:string;timeSlot:string},token:string)=>
     apiRequest<Record<string,unknown>>("/api/v1/bookings/"+encodeURIComponent(bookingId)+"/appointment",{method:"PUT",body:JSON.stringify(input)},token),
@@ -286,6 +287,11 @@ export interface ProviderMatchingInboxEntry {
   product:{productName:string;description:string|null;categoryName:string|null;brandName:string|null;modelName:string|null;modelNumber:string|null;warrantyStartDate:string|null;warrantyEndDate:string|null;warrantyProvider:string|null;warrantyStatus:string|null};
   attachmentPreviews:{documentId:string;documentType:string;originalFileName:string;contentType:string;fileSize:number;previewUrl:string;expiresAt:string}[];
   assessment:{assessmentId:string;repairRequestId:string;schemaVersion:string;generatedAt:string;assessment:{faultSummary:string;possibleCauses:{cause:string;reasoning:string;confidence:number}[];urgency:string;troubleshootingGuidance:string[];recommendedNextSteps:string[];safetyWarnings:string[];confidence:number;uncertaintyNotes:string;faultCategory:string;requiredSkills:string[]}};
+}
+export interface CustomerBookingSummary {
+  bookingId:string;repairRequestId:string;quotationId:string;providerId:string;technicianId:string|null;
+  appointmentDate:string|null;timeSlot:string|null;bookingStatus:string;createdAt:string;updatedAt:string;
+  repairJob:{repairJobId:string;status:string;createdAt:string;updatedAt:string}|null;
 }
 export interface ProviderBookingSummary {
   bookingId:string;repairRequestId:string;quotationId:string;customerId:string;technicianId:string|null;

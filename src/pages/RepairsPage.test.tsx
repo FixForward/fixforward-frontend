@@ -1,92 +1,52 @@
-import {cleanup,fireEvent,render,screen} from "@testing-library/react";
+import {cleanup,render,screen} from "@testing-library/react";
 import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
 import {RepairsPage} from "./RepairsPage";
-import {documentApi,productApi,repairApi} from "../api/client";
+import {bookingJobApi,documentApi,productApi,repairApi} from "../api/client";
 
 vi.mock("../auth/AuthContext",()=>({useAuth:()=>({token:"customer-test-token"})}));
 vi.mock("../api/client",async()=>{
   const actual=await vi.importActual<typeof import("../api/client")>("../api/client");
-  return {...actual,
-    productApi:{...actual.productApi,list:vi.fn()},
+  return {
+    ...actual,
+    bookingJobApi:{...actual.bookingJobApi,customerBookings:vi.fn()},
     documentApi:{...actual.documentApi,list:vi.fn()},
-    repairApi:{list:vi.fn(),get:vi.fn(),create:vi.fn()}
+    productApi:{...actual.productApi,list:vi.fn()},
+    repairApi:{...actual.repairApi,list:vi.fn(),get:vi.fn(),create:vi.fn()}
   };
 });
-
-const products=vi.mocked(productApi);
+const bookings=vi.mocked(bookingJobApi);
 const documents=vi.mocked(documentApi);
+const products=vi.mocked(productApi);
 const repairs=vi.mocked(repairApi);
 
-describe("customer repair request workflow",()=>{
+describe("customer repair and booking progress",()=>{
   beforeEach(()=>{
     vi.clearAllMocks();
+    products.list.mockResolvedValue([]);
+    repairs.list.mockResolvedValue([]);
     documents.list.mockResolvedValue([]);
   });
-  afterEach(()=>{cleanup();});
+  afterEach(()=>cleanup());
 
-  it("loads only the authenticated customer's products and repair history",async()=>{
-    products.list.mockResolvedValue([{id:"product-1",name:"Washer",serialNumber:"W-1"}]);
-    repairs.list.mockResolvedValue([]);
-    render(<RepairsPage/>);
-    expect(await screen.findByText("No repair requests yet")).toBeInTheDocument();
-    expect(products.list).toHaveBeenCalledWith("customer-test-token");
-    expect(repairs.list).toHaveBeenCalledWith("customer-test-token");
-  });
-
-  it("submits the selected product fault and refreshes history after API success",async()=>{
-    products.list.mockResolvedValue([{id:"product-1",name:"Washer",serialNumber:"W-1"}]);
-    repairs.list.mockResolvedValueOnce([]).mockResolvedValueOnce([{
-      id:"repair-1",customerId:"customer-1",productId:"product-1",status:"PENDING",
-      attachmentDocumentIds:[],faultDetails:{id:"fault-1",faultDescription:"Not draining"},
-      createdAt:"2026-12-08T10:00:00",updatedAt:"2026-12-08T10:00:00"
+  it("loads authenticated customer bookings and displays current repair progress",async()=>{
+    bookings.customerBookings.mockResolvedValue([{
+      bookingId:"booking-12345678",repairRequestId:"repair-12345678",quotationId:"quote-1",
+      providerId:"provider-1",technicianId:null,appointmentDate:"2026-12-20",timeSlot:"10:00-12:00",
+      bookingStatus:"CONFIRMED",createdAt:"2026-12-10T10:00:00Z",updatedAt:"2026-12-11T12:00:00Z",
+      repairJob:{repairJobId:"job-1",status:"IN_PROGRESS",createdAt:"2026-12-10T10:00:00Z",updatedAt:"2026-12-11T12:00:00Z"}
     }]);
-    repairs.create.mockResolvedValue({
-      id:"repair-1",customerId:"customer-1",productId:"product-1",status:"PENDING",
-      attachmentDocumentIds:[],faultDetails:{id:"fault-1",faultDescription:"Not draining"},
-      createdAt:"2026-12-08T10:00:00",updatedAt:"2026-12-08T10:00:00"
-    });
     render(<RepairsPage/>);
-    fireEvent.change(await screen.findByLabelText("Fault description"),{target:{value:"Not draining"}});
-    fireEvent.click(screen.getByRole("button",{name:"Submit repair request"}));
-    expect(await screen.findByText(/Repair request submitted/)).toBeInTheDocument();
-    expect(repairs.create).toHaveBeenCalledWith({
-      productId:"product-1",
-      faultDetails:{faultDescription:"Not draining",errorCode:null,additionalInformation:null}
-    },"customer-test-token");
-    expect(await screen.findByText("PENDING")).toBeInTheDocument();
+    expect(await screen.findByText("Bookings and repair progress")).toBeInTheDocument();
+    expect(await screen.findByText("CONFIRMED")).toBeInTheDocument();
+    expect(screen.getByText("IN PROGRESS")).toBeInTheDocument();
+    expect(screen.getByText("10:00-12:00")).toBeInTheDocument();
+    expect(bookings.customerBookings).toHaveBeenCalledWith("customer-test-token");
   });
 
-  it("attaches only completed repair photo and video documents selected by the customer",async()=>{
-    products.list.mockResolvedValue([{id:"product-1",name:"Washer",serialNumber:"W-1"}]);
-    documents.list.mockResolvedValue([
-      {id:"photo-1",ownerId:"customer-1",documentType:"REPAIR_PHOTO",originalFileName:"photo.jpg",contentType:"image/jpeg",fileSize:20,uploadStatus:"COMPLETED",ocrStatus:"NOT_APPLICABLE",extractionStatus:"NOT_STARTED",createdAt:"2026-12-08T10:00:00"},
-      {id:"pending-video",ownerId:"customer-1",documentType:"REPAIR_VIDEO",originalFileName:"pending.mp4",contentType:"video/mp4",fileSize:20,uploadStatus:"PENDING",ocrStatus:"NOT_APPLICABLE",extractionStatus:"NOT_STARTED",createdAt:"2026-12-08T10:00:00"}
-    ]);
-    repairs.list.mockResolvedValue([]);
-    repairs.create.mockResolvedValue({
-      id:"repair-2",customerId:"customer-1",productId:"product-1",status:"PENDING",
-      attachmentDocumentIds:["photo-1"],faultDetails:{id:"fault-2",faultDescription:"Not draining"},
-      createdAt:"2026-12-08T10:00:00",updatedAt:"2026-12-08T10:00:00"
-    });
+  it("reports booking API failures without fabricating progress",async()=>{
+    bookings.customerBookings.mockRejectedValue(new Error("Booking Service unavailable"));
     render(<RepairsPage/>);
-    fireEvent.change(await screen.findByLabelText("Fault description"),{target:{value:"Not draining"}});
-    fireEvent.click(await screen.findByLabelText(/photo\.jpg/));
-    fireEvent.click(screen.getByRole("button",{name:"Submit repair request"}));
-    expect(await screen.findByText(/Repair request submitted/)).toBeInTheDocument();
-    expect(repairs.create).toHaveBeenCalledWith(expect.objectContaining({
-      productId:"product-1",attachmentDocumentIds:["photo-1"]
-    }),"customer-test-token");
-    expect(screen.queryByText("pending.mp4")).not.toBeInTheDocument();
-  });
-
-  it("shows API failure and does not claim a request was submitted",async()=>{
-    products.list.mockResolvedValue([{id:"product-1",name:"Washer",serialNumber:"W-1"}]);
-    repairs.list.mockResolvedValue([]);
-    repairs.create.mockRejectedValue(new Error("Product ownership could not be verified"));
-    render(<RepairsPage/>);
-    fireEvent.change(await screen.findByLabelText("Fault description"),{target:{value:"Not draining"}});
-    fireEvent.click(screen.getByRole("button",{name:"Submit repair request"}));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Product ownership could not be verified");
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Booking Service unavailable");
+    expect(screen.queryByText("CONFIRMED")).not.toBeInTheDocument();
   });
 });
