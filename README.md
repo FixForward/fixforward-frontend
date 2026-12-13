@@ -31,7 +31,7 @@ npm run dev
 
 The development server runs on http://localhost:5173.
 
-Set VITE_API_BASE_URL to the API Gateway base URL. The current default is http://localhost:8086. The Gateway exposes the documented service paths; each downstream service must be running and the Gateway service URLs configured before customer workflows can be considered integrated.
+Set VITE_API_BASE_URL to the API Gateway base URL. The current default is http://localhost:8086. The Gateway exposes the documented service paths, including customer-authenticated AI conversation routes. Configure `AI_SERVICE_URL=http://ai-service:8084` (or the local AI Service address) on the Gateway. Each downstream service must be running and configured before customer workflows can be considered integrated.
 
 ## Quality checks
 
@@ -46,11 +46,11 @@ npm run test:e2e
 ## Local Docker image
 
 ```bash
-docker build -t fixforward-customer-portal:local .
+docker build --build-arg VITE_API_BASE_URL=http://localhost:8086 -t fixforward-customer-portal:local .
 docker run --rm -p 8089:80 fixforward-customer-portal:local
 ```
 
-Open http://localhost:8089. Configure VITE_API_BASE_URL at image build time using the Docker build argument.
+Open http://localhost:8089. Configure `VITE_API_BASE_URL` at image build time using the Docker build argument. Its default is `http://localhost:8086`, matching the API Gateway's default port.
 
 This is a local development/test image only. Production deployment and hosting are out of scope.
 

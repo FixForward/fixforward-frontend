@@ -295,3 +295,32 @@ export interface ProviderBookingSummary {
 export const providerMatchingInboxApi = {
   list:(token:string)=>apiRequest<ProviderMatchingInboxEntry[]>("/api/v1/provider/matching/repair-requests",{},token)
 };
+
+
+export interface ConversationCreatedRecord { conversationId:string; }
+export interface ConversationAnswerRecord { conversationId:string; answer:string; }
+export const conversationApi = {
+  create:(token:string)=>apiRequest<ConversationCreatedRecord>(
+    "/api/v1/conversations",{method:"POST"},token
+  ),
+  ask:(conversationId:string,question:string,token:string)=>apiRequest<ConversationAnswerRecord>(
+    "/api/v1/conversations/"+encodeURIComponent(conversationId)+"/ask",
+    {method:"POST",body:JSON.stringify({question})},token
+  )
+};
+
+export interface ProductPassportAssistantResponse { productId:string; answer:string; productDataRetrieved:boolean; grounded:boolean; disclaimer:string; }
+export const productPassportAssistantApi = {
+  ask:(productId:string,question:string,token:string)=>apiRequest<ProductPassportAssistantResponse>(
+    "/api/v1/product-passport/"+encodeURIComponent(productId)+"/ask",
+    {method:"POST",body:JSON.stringify({question})},token
+  )
+};
+export interface MaintenanceRecordSummary { historyType:string; description:string; recordedAt:string; }
+export interface MaintenanceRecommendationResponse { productId:string; answer:string; recordsUsed:MaintenanceRecordSummary[]; grounded:boolean; disclaimer:string; }
+export const maintenanceRecommendationApi = {
+  ask:(productId:string,question:string,token:string)=>apiRequest<MaintenanceRecommendationResponse>(
+    "/api/v1/maintenance-recommendations/"+encodeURIComponent(productId)+"/ask",
+    {method:"POST",body:JSON.stringify({question})},token
+  )
+};
