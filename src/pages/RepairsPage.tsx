@@ -15,6 +15,8 @@ export function RepairsPage() {
   const [faultDescription,setFaultDescription]=useState("");
   const [errorCode,setErrorCode]=useState("");
   const [additionalInformation,setAdditionalInformation]=useState("");
+  const [appointmentStart,setAppointmentStart]=useState("");
+  const [appointmentEnd,setAppointmentEnd]=useState("");
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
@@ -55,8 +57,16 @@ export function RepairsPage() {
     event.preventDefault();if(!token)return;
     setSaving(true);setError("");setNotice("");setSelected(null);
     try{
+      const appointmentStartInstant=new Date(appointmentStart).getTime();
+      const appointmentEndInstant=new Date(appointmentEnd).getTime();
+      if(!Number.isFinite(appointmentStartInstant)||!Number.isFinite(appointmentEndInstant)
+        ||appointmentStartInstant<=Date.now()||appointmentEndInstant<=appointmentStartInstant){
+        throw new Error("Choose a future appointment window with an end after its start.");
+      }
       const payload:CreateRepairRequestInput={
         productId,
+        requestedAppointmentStart:new Date(appointmentStartInstant).toISOString(),
+        requestedAppointmentEnd:new Date(appointmentEndInstant).toISOString(),
         faultDetails:{
           faultDescription:faultDescription.trim(),
           errorCode:errorCode.trim()||null,
@@ -67,6 +77,7 @@ export function RepairsPage() {
       const created=await repairApi.create(payload,token);
       setNotice("Repair request submitted. The service has confirmed request "+created.id+". Its assessment and matching status will update through the backend workflow.");
       setFaultDescription("");setErrorCode("");setAdditionalInformation("");setSelectedAttachmentIds([]);
+      setAppointmentStart("");setAppointmentEnd("");
       await load();
     }catch(e){setError(e instanceof Error?e.message:"Unable to submit the repair request.");}
     finally{setSaving(false);}
@@ -91,6 +102,7 @@ export function RepairsPage() {
         <form className="product-form" onSubmit={submit}>
           <label>Product<select required value={productId} onChange={e=>setProductId(e.target.value)}><option value="">Choose a product</option>{products.map(p=><option value={p.id} key={p.id}>{p.name} · {p.serialNumber}</option>)}</select></label>
           <label>Fault description<textarea required maxLength={2000} value={faultDescription} onChange={e=>setFaultDescription(e.target.value)} placeholder="Describe what is wrong with your product"/></label>
+          <div className="form-two"><label>Requested appointment start<input required type="datetime-local" value={appointmentStart} onChange={e=>setAppointmentStart(e.target.value)}/></label><label>Requested appointment end<input required type="datetime-local" min={appointmentStart||undefined} value={appointmentEnd} onChange={e=>setAppointmentEnd(e.target.value)}/></label></div>
           <label>Error code <span className="muted">(optional)</span><input maxLength={100} value={errorCode} onChange={e=>setErrorCode(e.target.value)} placeholder="If the product displays an error code"/></label>
           <label>Additional information <span className="muted">(optional)</span><textarea value={additionalInformation} onChange={e=>setAdditionalInformation(e.target.value)} placeholder="Sounds, symptoms, when the issue started…"/></label>
           <div className="attachment-picker"><strong>Repair photos and videos <span className="muted">(optional)</span></strong>

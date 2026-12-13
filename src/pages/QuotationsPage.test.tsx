@@ -13,7 +13,7 @@ vi.mock("../api/client",async()=>{
 });
 const repairs=vi.mocked(repairApi);
 const quotes=vi.mocked(quotationApi);
-const repair={id:"repair-1",customerId:"customer-1",productId:"product-1",status:"READY_FOR_MATCHING",attachmentDocumentIds:[],faultDetails:{id:"fault-1",faultDescription:"Washer not draining"},createdAt:"2026-12-08T10:00:00",updatedAt:"2026-12-08T10:00:00"};
+const repair={id:"repair-1",customerId:"customer-1",productId:"product-1",status:"READY_FOR_MATCHING",requestedAppointmentStart:null,requestedAppointmentEnd:null,attachmentDocumentIds:[],faultDetails:{id:"fault-1",faultDescription:"Washer not draining"},createdAt:"2026-12-08T10:00:00",updatedAt:"2026-12-08T10:00:00"};
 const quote={id:"quote-1",repairRequestId:"repair-1",providerId:"provider-1",customerId:"customer-1",status:"SUBMITTED",currency:"INR",subtotal:1000,tax:200,total:1200,aiAnalysis:null,createdAt:"2026-12-08T11:00:00",items:[{id:"item-1",kind:"PART",description:"Drain pump",quantity:1,unitPrice:1000,lineTotal:1000}]};
 
 describe("customer quotation workflow",()=>{

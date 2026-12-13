@@ -75,6 +75,8 @@ export interface RepairRequestRecord {
   customerId:string;
   productId:string;
   status:string;
+  requestedAppointmentStart:string|null;
+  requestedAppointmentEnd:string|null;
   attachmentDocumentIds:string[];
   faultDetails:{id:string;faultDescription:string;errorCode?:string|null;additionalInformation?:string|null};
   createdAt:string;
@@ -82,6 +84,8 @@ export interface RepairRequestRecord {
 }
 export interface CreateRepairRequestInput {
   productId:string;
+  requestedAppointmentStart:string;
+  requestedAppointmentEnd:string;
   faultDetails:{faultDescription:string;errorCode?:string|null;additionalInformation?:string|null};
   attachmentDocumentIds?:string[];
 }
