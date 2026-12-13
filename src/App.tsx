@@ -11,6 +11,7 @@ import {RepairsPage} from "./pages/RepairsPage";
 import {DocumentsPage} from "./pages/DocumentsPage";
 import {QuotationsPage} from "./pages/QuotationsPage";
 import {LifecyclePage} from "./pages/LifecyclePage";
+import {AssistantPage} from "./pages/AssistantPage";
 import {AdminDashboardPage,AdminProvidersPage,ComplaintsPage,ProviderDashboardPage,ProviderRegistrationPage,ProviderTechniciansPage,ProviderRequestsPage,ProviderQuotationsPage,ProviderJobsPage,ProviderInspectionsPage} from "./pages/ProviderPages";
 function RoleHome(){const {role}=useAuth();return <Navigate to={role==="PROVIDER"?"/provider":role==="ADMIN"?"/admin":"/"} replace/>;}
 export default function App(){return <Routes>
@@ -19,7 +20,7 @@ export default function App(){return <Routes>
   <Route path="/" element={<DashboardPage/>}/>
   <Route path="/products" element={<ProductsPage/>}/><Route path="/documents" element={<DocumentsPage/>}/>
   <Route path="/repairs" element={<RepairsPage/>}/><Route path="/quotations" element={<QuotationsPage/>}/>
-  <Route path="/lifecycle" element={<LifecyclePage/>}/><Route path="/assistant" element={<FeaturePage title="FixForward assistant" description="Ask questions using information authorised for your account."/>}/>
+  <Route path="/lifecycle" element={<LifecyclePage/>}/><Route path="/assistant" element={<AssistantPage/>}/>
  </Route></Route>
  <Route element={<ProtectedRoute roles={["PROVIDER"]}/>}><Route element={<AppShell/>}>
   <Route path="/provider" element={<ProviderDashboardPage/>}/><Route path="/provider/register" element={<ProviderRegistrationPage/>}/>
