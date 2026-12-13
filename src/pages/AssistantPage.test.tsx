@@ -1,5 +1,6 @@
 import {cleanup,fireEvent,render,screen} from "@testing-library/react";
 import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
+import {MemoryRouter} from "react-router-dom";
 import {AssistantPage} from "./AssistantPage";
 import {conversationApi} from "../api/client";
 
@@ -15,7 +16,7 @@ describe("customer AI assistant",()=>{
   it("creates an owner-scoped conversation and displays the backend answer",async()=>{
     api.create.mockResolvedValue({conversationId:"conversation-1"});
     api.ask.mockResolvedValue({conversationId:"conversation-1",answer:"Clean the drain filter regularly."});
-    render(<AssistantPage/>);
+    render(<MemoryRouter><AssistantPage/></MemoryRouter>);
     fireEvent.change(screen.getByLabelText("Your question"),{target:{value:"How do I maintain my washer?"}});
     fireEvent.click(screen.getByRole("button",{name:"Send question"}));
     expect(await screen.findByText("Clean the drain filter regularly.")).toBeInTheDocument();
