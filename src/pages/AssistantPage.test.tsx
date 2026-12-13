@@ -26,7 +26,7 @@ describe("customer AI assistant",()=>{
   it("reuses the same conversation for follow-up questions",async()=>{
     api.create.mockResolvedValue({conversationId:"conversation-2"});
     api.ask.mockResolvedValue({conversationId:"conversation-2",answer:"First answer."});
-    render(<AssistantPage/>);
+    render(<MemoryRouter><AssistantPage/></MemoryRouter>);
     fireEvent.change(screen.getByLabelText("Your question"),{target:{value:"First question"}});
     fireEvent.click(screen.getByRole("button",{name:"Send question"}));
     expect(await screen.findByText("First answer.")).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe("customer AI assistant",()=>{
   });
   it("shows backend errors and preserves the unsent question",async()=>{
     api.create.mockRejectedValue(new Error("AI Service unavailable"));
-    render(<AssistantPage/>);
+    render(<MemoryRouter><AssistantPage/></MemoryRouter>);
     fireEvent.change(screen.getByLabelText("Your question"),{target:{value:"Help me"}});
     fireEvent.click(screen.getByRole("button",{name:"Send question"}));
     expect(await screen.findByRole("alert")).toHaveTextContent("AI Service unavailable");
