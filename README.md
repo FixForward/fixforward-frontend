@@ -8,6 +8,7 @@ Customer-facing React application for FixForward, built using React, TypeScript,
 - Customer-only authenticated route guard.
 - In-memory access-token handling; tokens are not persisted in browser storage.
 - Customer dashboard and navigation for products, documents, repair requests, quotations, lifecycle decisions and AI assistant.
+- Customer AI assistant backed by owner-scoped AI Service conversations; conversation IDs are created by the service and every follow-up is sent with the authenticated customer token.
 - Typed API client with consistent network and HTTP error handling.
 - Responsive customer-facing layout and form validation.
 - Vitest component tests, Playwright browser smoke tests, ESLint, TypeScript build and GitHub Actions CI.
@@ -31,7 +32,7 @@ npm run dev
 
 The development server runs on http://localhost:5173.
 
-Set VITE_API_BASE_URL to the API Gateway base URL. The current default is http://localhost:8086. The Gateway exposes the documented service paths; each downstream service must be running and the Gateway service URLs configured before customer workflows can be considered integrated.
+Set VITE_API_BASE_URL to the API Gateway base URL. The current default is http://localhost:8086. The Gateway exposes the documented service paths; each downstream service must be running and the Gateway service URLs configured before customer workflows can be considered integrated. Customer AI conversations use the Gateway `/api/v1/conversations/**` route and require the AI Service to be configured with valid Identity JWKS, issuer and audience settings.
 
 ## Quality checks
 
@@ -46,7 +47,7 @@ npm run test:e2e
 ## Local Docker image
 
 ```bash
-docker build -t fixforward-customer-portal:local .
+docker build --build-arg VITE_API_BASE_URL=http://localhost:8086 -t fixforward-customer-portal:local .
 docker run --rm -p 8089:80 fixforward-customer-portal:local
 ```
 
@@ -70,7 +71,8 @@ The shared frontend also includes role-aware provider and administrator workspac
 - Itemised quotation submission through Quotation Service.
 - Appointment scheduling, technician assignment and inspection records for known booking/job IDs.
 - Admin provider dashboard and provider verification decisions.
-- Explicit contract-gap screens for the provider request inbox, booking/job queues and complaints/disputes; these are not simulated.
+- Provider-owned matched repair request inbox and booking/job list, with quotation submission, scheduling, technician assignment and inspection records.
+- Complaints/disputes remain explicitly unavailable until the project owners approve a case-management contract; the UI does not fabricate case records or actions.
 
 Portal roles are selected from the Identity login response. Customer, provider and admin route groups are separated by role guards, while each backend service remains responsible for authoritative authorization.
 
