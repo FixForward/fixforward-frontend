@@ -295,3 +295,16 @@ export interface ProviderBookingSummary {
 export const providerMatchingInboxApi = {
   list:(token:string)=>apiRequest<ProviderMatchingInboxEntry[]>("/api/v1/provider/matching/repair-requests",{},token)
 };
+
+
+export interface ConversationCreatedRecord { conversationId:string; }
+export interface ConversationAnswerRecord { conversationId:string; answer:string; }
+export const conversationApi = {
+  create:(token:string)=>apiRequest<ConversationCreatedRecord>(
+    "/api/v1/conversations",{method:"POST"},token
+  ),
+  ask:(conversationId:string,question:string,token:string)=>apiRequest<ConversationAnswerRecord>(
+    "/api/v1/conversations/"+encodeURIComponent(conversationId)+"/ask",
+    {method:"POST",body:JSON.stringify({question})},token
+  )
+};
