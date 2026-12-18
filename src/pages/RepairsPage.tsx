@@ -1,6 +1,8 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {bookingJobApi,documentApi,productApi,repairApi,type CustomerBookingSummary,type CreateRepairRequestInput,type DocumentRecord,type ProductRecord,type RepairRequestRecord} from "../api/client";
 import {useAuth} from "../auth/AuthContext";
+import {DescriptionLimit} from "../components/DescriptionLimit";
+import {countWords,MAX_DESCRIPTION_WORDS} from "../utils/wordLimit";
 
 export function RepairsPage() {
   const {token}=useAuth();
@@ -59,6 +61,9 @@ export function RepairsPage() {
     try{
       const appointmentStartInstant=new Date(appointmentStart).getTime();
       const appointmentEndInstant=new Date(appointmentEnd).getTime();
+      if(countWords(faultDescription)>MAX_DESCRIPTION_WORDS||countWords(additionalInformation)>MAX_DESCRIPTION_WORDS){
+        throw new Error("Description fields must not exceed 300 words.");
+      }
       if(!Number.isFinite(appointmentStartInstant)||!Number.isFinite(appointmentEndInstant)
         ||appointmentStartInstant<=Date.now()||appointmentEndInstant<=appointmentStartInstant){
         throw new Error("Choose a future appointment window with an end after its start.");
@@ -99,12 +104,12 @@ export function RepairsPage() {
       <section className="panel">
         <p className="eyebrow">NEW REQUEST</p><h2>Describe the problem</h2>
         {products.length===0&&!loading?<div className="empty-state compact"><h3>Register a product first</h3><p>A repair request must reference a product owned by your customer account.</p></div>:
-        <form className="product-form" onSubmit={submit}>
+        <form className="product-form" onSubmit={submit} noValidate>
           <label>Product<select required value={productId} onChange={e=>setProductId(e.target.value)}><option value="">Choose a product</option>{products.map(p=><option value={p.id} key={p.id}>{p.name} · {p.serialNumber}</option>)}</select></label>
-          <label>Fault description<textarea required maxLength={2000} value={faultDescription} onChange={e=>setFaultDescription(e.target.value)} placeholder="Describe what is wrong with your product"/></label>
-          <div className="form-two"><label>Requested appointment start<input required type="datetime-local" value={appointmentStart} onChange={e=>setAppointmentStart(e.target.value)}/></label><label>Requested appointment end<input required type="datetime-local" min={appointmentStart||undefined} value={appointmentEnd} onChange={e=>setAppointmentEnd(e.target.value)}/></label></div>
+          <label>Fault description<textarea aria-label="Fault description" required value={faultDescription} onChange={e=>setFaultDescription(e.target.value)} placeholder="Describe what is wrong with your product"/><DescriptionLimit value={faultDescription}/></label>
+          <div className="form-two"><label>Requested appointment start<input required type="datetime-local" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} value={appointmentStart} onChange={e=>setAppointmentStart(e.target.value)}/></label><label>Requested appointment end<input required type="datetime-local" min={appointmentStart||undefined} value={appointmentEnd} onChange={e=>setAppointmentEnd(e.target.value)}/></label></div>
           <label>Error code <span className="muted">(optional)</span><input maxLength={100} value={errorCode} onChange={e=>setErrorCode(e.target.value)} placeholder="If the product displays an error code"/></label>
-          <label>Additional information <span className="muted">(optional)</span><textarea value={additionalInformation} onChange={e=>setAdditionalInformation(e.target.value)} placeholder="Sounds, symptoms, when the issue started…"/></label>
+          <label>Additional information <span className="muted">(optional)</span><textarea aria-label="Additional information" value={additionalInformation} onChange={e=>setAdditionalInformation(e.target.value)} placeholder="Sounds, symptoms, when the issue started…"/><DescriptionLimit value={additionalInformation}/></label>
           <div className="attachment-picker"><strong>Repair photos and videos <span className="muted">(optional)</span></strong>
             {documentLoadError&&<p className="muted">Uploaded attachments could not be loaded: {documentLoadError}</p>}
             {repairDocuments.length===0?<p className="muted">Upload completed REPAIR_PHOTO or REPAIR_VIDEO documents in Documents first.</p>:

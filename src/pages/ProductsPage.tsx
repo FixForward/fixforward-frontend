@@ -1,6 +1,8 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {productApi,type ProductInput,type ProductPassport,type ProductRecord} from "../api/client";
 import {useAuth} from "../auth/AuthContext";
+import {DescriptionLimit} from "../components/DescriptionLimit";
+import {countWords,MAX_DESCRIPTION_WORDS} from "../utils/wordLimit";
 
 const emptyForm: ProductInput = {name:"",serialNumber:"",description:"",warrantyStartDate:"",warrantyEndDate:"",warrantyProvider:"",warrantyStatus:""};
 
@@ -44,6 +46,7 @@ export function ProductsPage() {
         warrantyProvider:form.warrantyProvider?.trim() || undefined,
         warrantyStatus:form.warrantyStatus?.trim() || undefined
       };
+      if(countWords(payload.description??"")>MAX_DESCRIPTION_WORDS)throw new Error("Description must not exceed 300 words.");
       const created=await productApi.register(payload,token);
       setNotice("Product registered successfully. Product ID: "+created.id);
       setForm(emptyForm);
@@ -79,7 +82,7 @@ export function ProductsPage() {
         <form className="product-form" onSubmit={submit}>
           <label>Product name<input required maxLength={150} value={form.name} onChange={e=>update("name",e.target.value)} placeholder="e.g. Refrigerator"/></label>
           <label>Serial number<input required maxLength={100} value={form.serialNumber} onChange={e=>update("serialNumber",e.target.value)} placeholder="Manufacturer serial number"/></label>
-          <label>Description<textarea maxLength={1000} value={form.description} onChange={e=>update("description",e.target.value)} placeholder="Optional product details"/></label>
+          <label>Description<textarea aria-label="Description" value={form.description??""} onChange={e=>update("description",e.target.value)} placeholder="Optional product details"/><DescriptionLimit value={form.description??""}/></label>
           <div className="form-two"><label>Warranty start<input type="date" value={form.warrantyStartDate} onChange={e=>update("warrantyStartDate",e.target.value)}/></label><label>Warranty end<input type="date" value={form.warrantyEndDate} onChange={e=>update("warrantyEndDate",e.target.value)}/></label></div>
           <label>Warranty provider<input maxLength={150} value={form.warrantyProvider} onChange={e=>update("warrantyProvider",e.target.value)} placeholder="Optional"/></label>
           <label>Warranty status<input maxLength={30} value={form.warrantyStatus} onChange={e=>update("warrantyStatus",e.target.value)} placeholder="e.g. ACTIVE"/></label>
